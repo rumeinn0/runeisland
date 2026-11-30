@@ -8,6 +8,7 @@ extension View {
     /// macOS 26+ üzerinde gerçek Liquid Glass, daha eskilerde buzlu cam.
     @ViewBuilder
     func liquidGlass(cornerRadius: CGFloat, tint: Color? = nil, interactive: Bool = false) -> some View {
+        #if compiler(>=6.2)
         if #available(macOS 26.0, *), !GlassRendering.disabled {
             let glass: Glass = {
                 var g = Glass.regular
@@ -17,19 +18,30 @@ extension View {
             }()
             self.glassEffect(glass, in: .rect(cornerRadius: cornerRadius))
         } else {
-            self.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(.white.opacity(0.18), lineWidth: 0.8))
+            liquidGlassFallback(cornerRadius: cornerRadius)
         }
+        #else
+        liquidGlassFallback(cornerRadius: cornerRadius)
+        #endif
+    }
+
+    private func liquidGlassFallback(cornerRadius: CGFloat) -> some View {
+        self.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .strokeBorder(.white.opacity(0.18), lineWidth: 0.8))
     }
 
     @ViewBuilder
     func liquidGlassCircle(interactive: Bool = true) -> some View {
+        #if compiler(>=6.2)
         if #available(macOS 26.0, *), !GlassRendering.disabled {
             self.glassEffect(interactive ? Glass.regular.interactive() : .regular, in: .circle)
         } else {
             self.background(.ultraThinMaterial, in: Circle())
         }
+        #else
+        self.background(.ultraThinMaterial, in: Circle())
+        #endif
     }
 }
 

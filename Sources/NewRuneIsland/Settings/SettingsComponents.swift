@@ -25,6 +25,7 @@ extension View {
     @ViewBuilder
     func settingsGlass(cornerRadius: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        #if compiler(>=6.2)
         if #available(macOS 26.0, *), !GlassRendering.disabled {
             // Cam ayrı bir katman olarak arkada: yazı renkleri camdan etkilenmez.
             self.background {
@@ -35,10 +36,17 @@ extension View {
             }
             .clipShape(shape)
         } else {
-            self.background(.regularMaterial, in: shape)
-                .clipShape(shape)
-                .overlay(shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.6))
+            settingsGlassFallback(shape: shape)
         }
+        #else
+        settingsGlassFallback(shape: shape)
+        #endif
+    }
+
+    private func settingsGlassFallback(shape: RoundedRectangle) -> some View {
+        self.background(.regularMaterial, in: shape)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.6))
     }
 }
 

@@ -356,6 +356,7 @@ extension View {
     @ViewBuilder
     func glassSurface(_ style: LockGlassStyle, tint: Color, intensity: Double,
                       cornerRadius: CGFloat, interactive: Bool = false) -> some View {
+        #if compiler(>=6.2)
         if #available(macOS 26.0, *), !GlassRendering.disabled {
             let glass: Glass = {
                 var g: Glass = style == .clear ? .clear : .regular
@@ -365,13 +366,20 @@ extension View {
             }()
             self.glassEffect(glass, in: .rect(cornerRadius: cornerRadius))
         } else {
-            self.background {
-                ZStack {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .fill(style == .clear ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(.regularMaterial))
-                    if style == .tinted {
-                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).fill(tint.opacity(intensity * 0.6))
-                    }
+            glassSurfaceFallback(style, tint: tint, intensity: intensity, cornerRadius: cornerRadius)
+        }
+        #else
+        glassSurfaceFallback(style, tint: tint, intensity: intensity, cornerRadius: cornerRadius)
+        #endif
+    }
+
+    private func glassSurfaceFallback(_ style: LockGlassStyle, tint: Color, intensity: Double, cornerRadius: CGFloat) -> some View {
+        self.background {
+            ZStack {
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(style == .clear ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(.regularMaterial))
+                if style == .tinted {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).fill(tint.opacity(intensity * 0.6))
                 }
             }
         }
@@ -379,6 +387,7 @@ extension View {
 
     @ViewBuilder
     func glassCircle(_ style: LockGlassStyle, tint: Color, intensity: Double, emphasized: Bool = false) -> some View {
+        #if compiler(>=6.2)
         if #available(macOS 26.0, *), !GlassRendering.disabled {
             let glass: Glass = {
                 var g: Glass = style == .clear ? .clear : .regular
@@ -387,9 +396,16 @@ extension View {
             }()
             self.glassEffect(glass, in: .circle)
         } else {
-            self.background(Circle().fill(.ultraThinMaterial))
-                .background(Circle().fill(tint.opacity(emphasized ? 0.45 : 0)))
+            glassCircleFallback(tint: tint, emphasized: emphasized)
         }
+        #else
+        glassCircleFallback(tint: tint, emphasized: emphasized)
+        #endif
+    }
+
+    private func glassCircleFallback(tint: Color, emphasized: Bool) -> some View {
+        self.background(Circle().fill(.ultraThinMaterial))
+            .background(Circle().fill(tint.opacity(emphasized ? 0.45 : 0)))
     }
 
     /// Camın kenarına düşen ışık (üstte parlak, altta sönük).
@@ -415,11 +431,15 @@ struct GlassGroup<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
+        #if compiler(>=6.2)
         if #available(macOS 26.0, *), !GlassRendering.disabled {
             GlassEffectContainer(spacing: spacing) { content() }
         } else {
             content()
         }
+        #else
+        content()
+        #endif
     }
 }
 
