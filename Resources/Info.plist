@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>RuneIsland</string>
+	<key>CFBundleExecutable</key>
+	<string>RuneIsland</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.newrune.island</string>
+	<key>CFBundleName</key>
+	<string>RuneIsland</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>3.0</string>
+	<key>CFBundleVersion</key>
+	<string>3</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>RuneIsland, Spotify ve Müzik uygulamalarında çalan şarkıyı göstermek ve kontrol etmek için izin ister.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>RuneIsland, adadaki müzik çubuklarının şarkının bas ve tizlerine göre oynaması için çalan sesi anlık olarak dinler. Ses kaydedilmez ve saklanmaz.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>RuneIsland, AirPods ve Bluetooth kulaklıklar bağlandığında adada göstermek için Bluetooth'u kullanır.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>RuneIsland, sıradaki etkinliğini adada göstermek ve toplantıdan önce hatırlatmak için takvimine erişir.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>RuneIsland, sıradaki etkinliğini adada göstermek için takvimine erişir.</string>
+	<key>NSFocusStatusUsageDescription</key>
+	<string>RuneIsland, Rahatsız Etme açıkken bildirimleri adada göstermemek ve açılıp kapandığını göstermek için Odak durumunu okur.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSLocationUsageDescription</key>
+	<string>RuneIsland, bulunduğun yerin hava durumunu göstermek için konumunu kullanır.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>RuneIsland, bulunduğun yerin hava durumunu göstermek için konumunu kullanır.</string>
+</dict>
+</plist>
