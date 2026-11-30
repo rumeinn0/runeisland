@@ -1,8 +1,16 @@
 # RuneIsland
 
+[![Continuous Release](https://github.com/rumeinn0/runeisland/actions/workflows/release.yml/badge.svg)](https://github.com/rumeinn0/runeisland/actions/workflows/release.yml)
+[![Latest Release](https://img.shields.io/github/v/release/rumeinn0/runeisland)](https://github.com/rumeinn0/runeisland/releases/latest)
+![Platform](https://img.shields.io/badge/macOS-14.0%2B-black)
+
 A native macOS Dynamic Island & Notch utility built with Swift, SwiftUI, and AppKit.
 
 > **Note:** The application UI and system permission prompts are currently in Turkish.
+
+## Download
+
+Download the latest `.dmg` installer (with `SHA256SUMS.txt`) from [GitHub Releases](https://github.com/rumeinn0/runeisland/releases/latest). Every commit pushed to `main` automatically builds and publishes a new release.
 
 ## Features
 
