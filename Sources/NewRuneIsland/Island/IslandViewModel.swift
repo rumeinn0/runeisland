@@ -142,6 +142,7 @@ final class IslandViewModel: ObservableObject {
     /// Ayarlardaki "Dene" için örnek etkinlik.
     @Published var demoUpcoming: UpcomingEvent?
     var openSettings: (() -> Void)?
+    var openOnboarding: (() -> Void)?
     var openLyrics: (() -> Void)?
     var previewLockScreen: (() -> Void)?
     /// Yalnızca anlık görüntü (snapshot) modunda kullanılır.

@@ -203,50 +203,9 @@ struct SettingsHome: View {
                 }
             }
 
-            SettingsSection {
+            SettingsSection(footer: "Ayarlara adadaki ⚙︎ düğmesinden ya da adaya sağ tıklayarak ulaşabilirsin.") {
                 NavigationRow(symbol: SettingsPage.general.symbol, color: SettingsPage.general.color,
                               title: SettingsPage.general.title) { open(.general) }
-            }
-
-            SettingsSection(header: "Dene", footer: "Ayarlara adadaki ⚙︎ düğmesinden ya da adaya sağ tıklayarak ulaşabilirsin.") {
-                NavigationRow(symbol: "speaker.wave.3.fill", color: .iosBlue, title: "Ses göstergesi") { model.demo(.hud(.volume)) }
-                RowDivider()
-                NavigationRow(symbol: "sun.max.fill", color: .orange, title: "Parlaklık göstergesi") { model.demo(.hud(.brightness)) }
-                RowDivider()
-                NavigationRow(symbol: "bell.badge.fill", color: .red, title: "Bildirim") { model.demo(.notification) }
-                RowDivider()
-                NavigationRow(symbol: "bolt.fill", color: .iosGreen, title: "Şarj animasyonu") { model.demo(.charging) }
-                RowDivider()
-                NavigationRow(symbol: "stopwatch.fill", color: .orange,
-                              title: model.stopwatch.isRunning ? "Kronometreyi durdur" : "Kronometreyi başlat") {
-                    model.stopwatch.toggle()
-                }
-                RowDivider()
-                NavigationRow(symbol: "rectangle.expand.vertical", color: .indigo, title: "Adayı genişlet") { model.demo(.expanded) }
-                RowDivider()
-                NavigationRow(symbol: "lock.open.fill", color: .gray, title: "Kilit açma animasyonu") { model.demo(.unlock) }
-                RowDivider()
-                NavigationRow(symbol: "airpodspro", color: .gray, title: "AirPods bağlandı") { model.demo(.bluetooth) }
-                RowDivider()
-                NavigationRow(symbol: "airpods.chargingcase.fill", color: .green, title: "AirPods pilleri") { model.demo(.airpods) }
-                RowDivider()
-                NavigationRow(symbol: "camera.viewfinder", color: .iosBlue, title: "Ekran görüntüsü") { model.demo(.screenshot) }
-                RowDivider()
-                NavigationRow(symbol: "calendar", color: .red, title: "Toplantı hatırlatması") { model.demo(.event) }
-                RowDivider()
-                NavigationRow(symbol: "calendar.badge.clock", color: .purple, title: "Toplantı geri sayımı") { model.demo(.upcoming) }
-                RowDivider()
-                NavigationRow(symbol: "moon.fill", color: .indigo, title: "Rahatsız Etme") { model.demo(.dnd) }
-                RowDivider()
-                NavigationRow(symbol: "sun.horizon.fill", color: .cyan, title: "Bugün paneli") {
-                    model.expand(to: .today)
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) { model.collapse() }
-                }
-                RowDivider()
-                NavigationRow(symbol: "tray.full.fill", color: .blue, title: "Dosya rafı") {
-                    model.expand(to: .shelf)
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) { model.collapse() }
-                }
             }
 
             SettingsSection {
@@ -822,6 +781,10 @@ struct SettingsPageView: View {
             }
             SettingsSection {
                 ToggleRow(symbol: "power", color: .gray, title: "Girişte Başlat", isOn: $settings.launchAtLogin)
+                RowDivider()
+                NavigationRow(symbol: "sparkles", color: .iosBlue, title: "Kurulum Sihirbazını Aç") {
+                    model.openOnboarding?()
+                }
                 RowDivider()
                 SettingsRow(symbol: "info.circle.fill", color: .gray, title: "Sürüm") {
                     Text(version).font(.system(size: 13.5)).foregroundStyle(.secondary)

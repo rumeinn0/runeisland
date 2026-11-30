@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var model: IslandViewModel!
     private var islandController: IslandWindowController!
     private var settingsController: SettingsWindowController!
+    private var onboardingController: OnboardingWindowController!
     private var lyricsController: LyricsWindowController!
     private var sideHUDController: SideHUDController!
     private var mediaKeys: MediaKeyInterceptor!
@@ -25,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                 system: SystemMonitor())
         islandController = IslandWindowController(model: model)
         settingsController = SettingsWindowController(model: model)
+        onboardingController = OnboardingWindowController(model: model)
         lyricsController = LyricsWindowController(model: model)
         mediaKeys = MediaKeyInterceptor()
         mediaKeys.handler = { [weak self] key, fine in self?.model.handleMediaKey(key, fine: fine) ?? false }
@@ -35,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         lockScreen = LockScreenManager(model: model)
         lockScreen.islandWindow = { [weak self] in self?.islandController.window }
         model.openSettings = { [weak self] in self?.settingsController.show() }
+        model.openOnboarding = { [weak self] in self?.onboardingController.show() }
         model.openLyrics = { [weak self] in self?.lyricsController.show() }
         model.previewLockScreen = { [weak self] in self?.lockScreen.preview() }
 
@@ -46,11 +49,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.bluetooth.start()
         model.focus.start()
 
-        // İlk açılışta ayarları göster (karşılama).
-        if !UserDefaults.standard.bool(forKey: "didOnboard") {
-            UserDefaults.standard.set(true, forKey: "didOnboard")
+        // İlk açılışta hoş geldin ve kurulum penceresini göster.
+        if CommandLine.arguments.contains("--onboarding") || !UserDefaults.standard.bool(forKey: "didOnboard") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-                self?.settingsController.show()
+                self?.onboardingController.show()
             }
         }
     }
