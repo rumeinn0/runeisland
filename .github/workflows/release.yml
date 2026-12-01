@@ -56,11 +56,14 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $COMMIT_NUM" Resources/Info.plist
 
       - name: Import signing certificate (optional)
-        if: ${{ secrets.MACOS_CERT_P12 != '' && secrets.MACOS_CERT_PASSWORD != '' }}
         env:
           MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
           MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
         run: |
+          if [ -z "${MACOS_CERT_P12:-}" ] || [ -z "${MACOS_CERT_PASSWORD:-}" ]; then
+            echo "No signing certificate secret configured; continuing with default signing."
+            exit 0
+          fi
           KEYCHAIN_PATH="$RUNNER_TEMP/build.keychain-db"
           KEYCHAIN_PASS=$(uuidgen)
           CERT_PATH="$RUNNER_TEMP/cert.p12"
@@ -77,12 +80,15 @@ jobs:
         run: ./Scripts/make-dmg.sh
 
       - name: Notarize & staple DMG (optional)
-        if: ${{ secrets.APPLE_ID != '' && secrets.APPLE_TEAM_ID != '' && secrets.APPLE_APP_PASSWORD != '' }}
         env:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: |
+          if [ -z "${APPLE_ID:-}" ] || [ -z "${APPLE_TEAM_ID:-}" ] || [ -z "${APPLE_APP_PASSWORD:-}" ]; then
+            echo "No notarization secrets configured; skipping notarization."
+            exit 0
+          fi
           DMG="build/RuneIsland-${{ steps.version.outputs.version }}.dmg"
           xcrun notarytool submit "$DMG" \
             --apple-id "$APPLE_ID" \
