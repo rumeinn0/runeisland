@@ -52,8 +52,13 @@ cp build/AppIcon.icns "$BUNDLE/Contents/Resources/AppIcon.icns"
 
 # Sabit bir geliştirici sertifikasıyla imzala: macOS izinleri (Erişilebilirlik, Otomasyon…)
 # her yeniden derlemede sıfırlanmaz. Sertifika yoksa geçici (ad-hoc) imza kullanılır.
-SIGN_ID=$(security find-identity -v -p codesigning 2>/dev/null | awk '/Apple Development|Developer ID Application/ {print $2; exit}')
-if [ -n "$SIGN_ID" ] && codesign --force --deep --sign "$SIGN_ID" "$BUNDLE" >/dev/null 2>&1; then
+SIGN_LINE=$(security find-identity -v -p codesigning 2>/dev/null | grep -E 'Developer ID Application|Apple Development' | head -n 1 || true)
+SIGN_ID=$(echo "$SIGN_LINE" | awk '{print $2}')
+SIGN_ARGS=(--force --deep --sign "$SIGN_ID")
+if echo "$SIGN_LINE" | grep -q "Developer ID Application"; then
+  SIGN_ARGS+=(--options runtime --timestamp)
+fi
+if [ -n "$SIGN_ID" ] && codesign "${SIGN_ARGS[@]}" "$BUNDLE" >/dev/null 2>&1; then
   echo "▸ İmzalandı (kalıcı izinler)"
 else
   codesign --force --deep --sign - "$BUNDLE" >/dev/null 2>&1 || true
