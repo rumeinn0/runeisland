@@ -24,6 +24,13 @@ rm -rf "$BUNDLE" "build/${APP_NAME}.app"
 mkdir -p build/app.noindex "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources"
 cp "$BIN_DIR/NewRuneIsland" "$BUNDLE/Contents/MacOS/RuneIsland"
 cp Resources/Info.plist "$BUNDLE/Contents/Info.plist"
+if command -v git >/dev/null 2>&1 && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  BASE_VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$BUNDLE/Contents/Info.plist")
+  MAJOR_MINOR=$(echo "$BASE_VER" | awk -F. '{print $1 "." ($2 == "" ? "0" : $2)}')
+  COMMIT_NUM=$(git rev-list --count HEAD)
+  /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${MAJOR_MINOR}.${COMMIT_NUM}" "$BUNDLE/Contents/Info.plist"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${COMMIT_NUM}" "$BUNDLE/Contents/Info.plist"
+fi
 
 # Simge: Resources/AppIcon-1024.png (Scripts/icon_designs.swift ile çizildi, "Gümüş") tüm boyutlara küçültülür.
 if [ -f Resources/AppIcon-1024.png ] && { [ ! -f build/AppIcon.icns ] || [ Resources/AppIcon-1024.png -nt build/AppIcon.icns ]; }; then

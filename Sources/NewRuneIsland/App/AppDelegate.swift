@@ -48,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         model.bluetooth.start()
         model.focus.start()
+        UpdateService.shared.startAutoCheck(settings: settings)
 
         // İlk açılışta hoş geldin ve kurulum penceresini göster.
         if CommandLine.arguments.contains("--onboarding") || !UserDefaults.standard.bool(forKey: "didOnboard") {

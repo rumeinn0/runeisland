@@ -201,6 +201,10 @@ final class AppSettings: ObservableObject {
     @Published var useAlbumColors: Bool { didSet { d.set(useAlbumColors, forKey: "useAlbumColors") } }
     @Published var mediaSource: MediaSourcePreference { didSet { d.set(mediaSource.rawValue, forKey: "mediaSource") } }
 
+    // Güncellemeler
+    @Published var autoCheckUpdates: Bool { didSet { d.set(autoCheckUpdates, forKey: "autoCheckUpdates") } }
+    @Published var autoInstallUpdates: Bool { didSet { d.set(autoInstallUpdates, forKey: "autoInstallUpdates") } }
+
     @Published var launchAtLogin: Bool {
         didSet {
             guard launchAtLogin != oldValue else { return }
@@ -232,7 +236,8 @@ final class AppSettings: ObservableObject {
             "lockWidgetScale": 1.0, "lockWidgetWidth": 440.0, "lockWidgetCorner": 36.0, "lockWidgetVertical": 0.6,
             "lockGlassStyle": LockGlassStyle.tinted.rawValue, "lockGlassTint": 0.35, "lockGlow": true, "lockShowInfo": true, "showUnlockAnimation": true,
             "showTimerActivity": true, "showBluetoothActivity": true, "showFocusActivity": true, "showEventReminders": true,
-            "showCalendar": true, "showWeather": true, "clipboardHistory": true, "showLyrics": true, "lyricsFullscreen": true, "lyricsOffset": 0.25, "mediaSource": MediaSourcePreference.automatic.rawValue
+            "showCalendar": true, "showWeather": true, "clipboardHistory": true, "showLyrics": true, "lyricsFullscreen": true, "lyricsOffset": 0.25, "mediaSource": MediaSourcePreference.automatic.rawValue,
+            "autoCheckUpdates": true, "autoInstallUpdates": true
         ]
         Self.sizeDefaults.forEach { defaults[$0.key] = $0.value }
         Self.animationDefaults.forEach { defaults[$0.key] = $0.value }
@@ -301,6 +306,8 @@ final class AppSettings: ObservableObject {
         lyricsFullscreen = d.bool(forKey: "lyricsFullscreen")
         lyricsOffset = d.double(forKey: "lyricsOffset")
         mediaSource = MediaSourcePreference(rawValue: d.string(forKey: "mediaSource") ?? "") ?? .automatic
+        autoCheckUpdates = d.bool(forKey: "autoCheckUpdates")
+        autoInstallUpdates = d.bool(forKey: "autoInstallUpdates")
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 

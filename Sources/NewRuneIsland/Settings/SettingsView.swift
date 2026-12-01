@@ -144,6 +144,7 @@ struct SettingsHome: View {
     @ObservedObject var watcher: NotificationWatcher
     let open: (SettingsPage) -> Void
     @ObservedObject private var stopwatchObserver: Stopwatch
+    @ObservedObject private var updater = UpdateService.shared
 
     init(model: IslandViewModel, settings: AppSettings, watcher: NotificationWatcher, open: @escaping (SettingsPage) -> Void) {
         self.model = model
@@ -161,6 +162,7 @@ struct SettingsHome: View {
         case .trackpad: return settings.trackpadGestures ? "Hareketler açık" : nil
         case .lockScreen: return settings.lockScreenWidget ? "Açık" : "Kapalı"
         case .tabs: return "\(model.visibleTabs.count) sekme"
+        case .general: return updater.availableRelease != nil ? "Yeni sürüm" : nil
         default: return nil
         }
     }
@@ -240,6 +242,7 @@ struct SettingsPageView: View {
     @ObservedObject var watcher: NotificationWatcher
     let back: () -> Void
     @AppStorage("reactiveEqualizer") private var reactiveEqualizer = true
+    @ObservedObject private var updater = UpdateService.shared
 
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
@@ -785,11 +788,93 @@ struct SettingsPageView: View {
                 NavigationRow(symbol: "sparkles", color: .iosBlue, title: "Kurulum Sihirbazını Aç") {
                     model.openOnboarding?()
                 }
+            }
+            SettingsSection(header: "Sürüm ve Güncellemeler",
+                            footer: "Güncellemeler GitHub üzerinden otomatik indirilir ve imza korunarak kurulur.") {
+                SettingsRow(symbol: "info.circle.fill", color: .gray, title: "Mevcut Sürüm") {
+                    Text("v\(updater.currentVersion) (Derleme \(updater.currentBuild))")
+                        .font(.system(size: 13))
+                        .foregroundStyle(.secondary)
+                }
                 RowDivider()
-                SettingsRow(symbol: "info.circle.fill", color: .gray, title: "Sürüm") {
-                    Text(version).font(.system(size: 13.5)).foregroundStyle(.secondary)
+                ToggleRow(symbol: "arrow.triangle.2.circlepath", color: .iosBlue, title: "Güncellemeleri Otomatik Denetle",
+                          isOn: $settings.autoCheckUpdates)
+                RowDivider()
+                ToggleRow(symbol: "arrow.down.circle.fill", color: .iosGreen, title: "Otomatik İndir ve Kur",
+                          subtitle: "Yeni sürüm bulunduğunda arka planda günceller",
+                          isOn: $settings.autoInstallUpdates)
+                RowDivider()
+                updateActionRow
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var updateActionRow: some View {
+        switch updater.status {
+        case .checking:
+            SettingsRow(symbol: "magnifyingglass", color: .iosBlue, title: "GitHub kontrol ediliyor…") {
+                ProgressView().controlSize(.small)
+            }
+        case .downloading(let progress):
+            SettingsRow(symbol: "arrow.down.circle", color: .iosBlue,
+                        title: "İndiriliyor… %\(Int((progress * 100).rounded()))") {
+                ProgressView(value: progress)
+                    .frame(width: 90)
+            }
+        case .installing:
+            SettingsRow(symbol: "gear.badge.checkmark", color: .iosGreen,
+                        title: "Kuruluyor ve yeniden başlatılıyor…") {
+                ProgressView().controlSize(.small)
+            }
+        case .available(let info):
+            Button {
+                Task { await updater.installUpdate(info) }
+            } label: {
+                SettingsRow(symbol: "arrow.down.app.fill", color: .iosGreen,
+                            title: "Yeni Sürüm Hazır: v\(info.version)",
+                            subtitle: "Kurmak için tıkla") {
+                    Text("Güncelle")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color.iosBlue)
                 }
             }
+            .buttonStyle(RowPressStyle())
+        case .upToDate:
+            Button {
+                Task { await updater.checkForUpdates(userInitiated: true) }
+            } label: {
+                SettingsRow(symbol: "checkmark.seal.fill", color: .iosGreen, title: "RuneIsland Güncel",
+                            subtitle: "Yeniden denetlemek için tıkla") {
+                    Text("Denetle")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Color.iosBlue)
+                }
+            }
+            .buttonStyle(RowPressStyle())
+        case .failed(let message):
+            Button {
+                Task { await updater.checkForUpdates(userInitiated: true) }
+            } label: {
+                SettingsRow(symbol: "exclamationmark.triangle.fill", color: .orange, title: "Güncelleme Hatası",
+                            subtitle: message) {
+                    Text("Tekrar Dene")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Color.iosBlue)
+                }
+            }
+            .buttonStyle(RowPressStyle())
+        case .idle:
+            Button {
+                Task { await updater.checkForUpdates(userInitiated: true) }
+            } label: {
+                SettingsRow(symbol: "arrow.clockwise.circle.fill", color: .iosBlue, title: "Güncellemeleri Denetle") {
+                    Text("Denetle")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Color.iosBlue)
+                }
+            }
+            .buttonStyle(RowPressStyle())
         }
     }
 }
