@@ -460,82 +460,44 @@ struct LockScreenWidgetRoot: View {
 
     /// Apple tarzı, hafif esnek tek parça dönüşüm.
     private let morph = Animation.spring(response: 0.62, dampingFraction: 0.86)
-    /// Kapak büyütme: iOS kilit ekranındaki gibi yumuşak, çok hafif esneyen yay.
-    static let artSpring = Animation.spring(response: 0.52, dampingFraction: 0.84)
 
     var body: some View {
         GeometryReader { g in
             let W = g.size.width, H = g.size.height
             let scale = CGFloat(settings.lockCardScale)
             let expanded = model.lockWidgetExpanded
-            let large = model.lockArtLarge && media.hasTrack && !expanded
             let cardW = CGFloat(settings.lockWidgetWidth) * scale
             let cardH = cardHeight * scale
-            let base = CGPoint(x: W / 2, y: H * CGFloat(settings.lockWidgetVertical))
-            // Büyük kapak kartın üstüne oturur; saatin altına taşmasın diye gerekirse kart aşağı kayar.
-            let artSize = min(cardW, H * 0.34)
-            let gap: CGFloat = 16 * scale
-            let artTopWanted = base.y - cardH / 2 - gap - artSize
-            let push = large ? max(0, H * 0.25 - artTopWanted) : 0
-            let center = CGPoint(x: base.x, y: base.y + push)
-            let artCenter = CGPoint(x: center.x, y: center.y - cardH / 2 - gap - artSize / 2)
-            let corner = CGFloat(settings.lockWidgetCorner) * scale
-            let showCard = media.hasTrack
+            let center = CGPoint(x: W / 2, y: H * CGFloat(settings.lockWidgetVertical))
+            let corner = expanded ? 0 : CGFloat(settings.lockWidgetCorner) * scale
+            let showCard = media.hasTrack || expanded
 
             ZStack(alignment: .topLeading) {
-                // 0) Kapak büyüyünce ekran kapağın renklerine bürünür (saat ve parola alanında söner).
-                if large {
-                    LockSceneBackground(media: media)
-                        .opacity(0.72)
-                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.22),
-                                                     .init(color: .black, location: 0.8), .init(color: .clear, location: 0.96)],
-                                             startPoint: .top, endPoint: .bottom))
-                        .frame(width: W, height: H)
-                        .allowsHitTesting(false)
-                        .transition(.opacity.animation(.easeInOut(duration: 0.45)))
-                }
-
-                // 1) Kapak ışıltısı (küçük kartta)
-                if showCard && !expanded && !large && settings.lockGlow {
+                // 1) Kapak ışıltısı (yalnızca küçük kartta)
+                if showCard && !expanded && settings.lockGlow {
                     glow(width: cardW, height: cardH)
                         .position(x: center.x, y: center.y + 16)
                         .transition(.opacity)
                 }
 
-                // 2) Büyük kapak: karttaki küçük kapaktan büyüyerek gelir (matchedGeometry).
-                if large {
-                    ArtworkView(image: media.artwork, cornerRadius: 14 * scale, tint: media.source?.tint ?? .pink)
-                        .matchedGeometryEffect(id: "lockArt", in: ns)
-                        .frame(width: artSize, height: artSize)
-                        .shadow(color: .black.opacity(0.4), radius: 30, y: 16)
-                        .scaleEffect(media.isPlaying ? 1 : 0.9)
-                        .animation(.spring(response: 0.5, dampingFraction: 0.72), value: media.isPlaying)
-                        .contentShape(Rectangle())
-                        .onTapGesture { withAnimation(Self.artSpring) { model.lockArtLarge = false } }
-                        .position(artCenter)
-                        .zIndex(2)
-                }
-
-                // 3) Kart: iPhone'daki gibi buzlu cam.
+                // 2) Kart zemini: tam ekran söz sahnesiyle AYNI albüm renkli zemin. Sahne bu kartın kendisi
+                //    olarak doğup büyür; arada renk değişimi olmaz. Kenarında ince cam ışığı.
                 if showCard && !expanded {
-                    RoundedRectangle(cornerRadius: corner, style: .continuous)
-                        .fill(.clear)
-                        .glassSurface(settings.lockGlassStyle, tint: model.accentColor,
-                                      intensity: settings.lockGlassTint, cornerRadius: corner)
-                        .glassRim(cornerRadius: corner, opacity: 0.7)
+                    LockSceneBackground(media: media)
+                        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+                        .glassRim(cornerRadius: corner, opacity: 0.8)
                         .frame(width: cardW, height: cardH)
-                        .shadow(color: .black.opacity(0.18), radius: 20, y: 10)
+                        .shadow(color: .black.opacity(0.25), radius: 24, y: 12)
                         .position(center)
                         .transition(.opacity)
                 }
 
-                // 4) İçerik
+                // 3) İçerik
                 if !expanded {
                     if media.hasTrack {
                         LockScreenWidget(model: model, media: model.media, lyrics: model.lyrics,
                                          weather: model.weather, calendar: model.calendar, battery: model.battery,
-                                         settings: settings, artNS: ns, flight: model.lockFlight, artLarge: large,
-                                         onArtTap: { withAnimation(Self.artSpring) { model.lockArtLarge.toggle() } }) {
+                                         settings: settings, artNS: ns, flight: model.lockFlight) {
                             withAnimation(morph) { model.lockWidgetExpanded = true }
                         }
                         .fixedSize(horizontal: false, vertical: true)
@@ -546,11 +508,10 @@ struct LockScreenWidgetRoot: View {
                         })
                         .scaleEffect(scale)
                         .position(center)
-                        .zIndex(1)
                         .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.3).delay(0.15)),
                                                 removal: .opacity.animation(.easeIn(duration: 0.12))))
                     }
-                    if settings.lockShowInfo && !large {
+                    if settings.lockShowInfo {
                         LockInfoChips(model: model, weather: model.weather, calendar: model.calendar,
                                       battery: model.battery, settings: settings)
                             .scaleEffect(scale)
@@ -560,39 +521,27 @@ struct LockScreenWidgetRoot: View {
                 }
             }
             .frame(width: W, height: H)
-            .animation(Self.artSpring, value: large)
-            .onAppear { updateHitRect(W: W, H: H, cardW: cardW, cardH: cardH, center: center, art: large ? artCenter : nil, artSize: artSize) }
-            .onChange(of: expanded) { _, _ in updateHitRect(W: W, H: H, cardW: cardW, cardH: cardH, center: center, art: large ? artCenter : nil, artSize: artSize) }
-            .onChange(of: large) { _, _ in updateHitRect(W: W, H: H, cardW: cardW, cardH: cardH, center: center, art: large ? artCenter : nil, artSize: artSize) }
-            .onChange(of: cardH) { _, _ in updateHitRect(W: W, H: H, cardW: cardW, cardH: cardH, center: center, art: large ? artCenter : nil, artSize: artSize) }
-            .onChange(of: center) { _, _ in updateHitRect(W: W, H: H, cardW: cardW, cardH: cardH, center: center, art: large ? artCenter : nil, artSize: artSize) }
-            .onChange(of: media.hasTrack) { _, has in
-                if !has { model.lockArtLarge = false }
-                updateHitRect(W: W, H: H, cardW: cardW, cardH: cardH, center: center, art: large ? artCenter : nil, artSize: artSize)
-            }
+            .onAppear { updateHitRect(W: W, H: H, cardW: cardW, cardH: cardH, center: center) }
+            .onChange(of: expanded) { _, _ in updateHitRect(W: W, H: H, cardW: cardW, cardH: cardH, center: center) }
+            .onChange(of: cardH) { _, _ in updateHitRect(W: W, H: H, cardW: cardW, cardH: cardH, center: center) }
+            .onChange(of: center) { _, _ in updateHitRect(W: W, H: H, cardW: cardW, cardH: cardH, center: center) }
+            .onChange(of: media.hasTrack) { _, _ in updateHitRect(W: W, H: H, cardW: cardW, cardH: cardH, center: center) }
         }
         .ignoresSafeArea()
         .animation(.timingCurve(0.25, 0.1, 0.25, 1, duration: 0.5), value: model.lockWidgetExpanded)
         .animation(morph, value: media.hasTrack)
         .opacity(model.isLocked ? 1 : 0)
         .animation(.easeOut(duration: 0.4), value: model.isLocked)
-        .onChange(of: model.isLocked) { _, locked in if !locked { model.lockArtLarge = false } }
         .preferredColorScheme(.dark)
     }
 
-    private func updateHitRect(W: CGFloat, H: CGFloat, cardW: CGFloat, cardH: CGFloat, center: CGPoint,
-                               art: CGPoint?, artSize: CGFloat) {
+    private func updateHitRect(W: CGFloat, H: CGFloat, cardW: CGFloat, cardH: CGFloat, center: CGPoint) {
         let card = CGRect(x: center.x - cardW / 2, y: center.y - cardH / 2, width: cardW, height: cardH)
-        model.lockCardRect = media.hasTrack ? card : .zero
+        if media.hasTrack { model.lockCardRect = card }
         if model.lockWidgetExpanded {
             model.lockInteractiveRect = CGRect(x: 0, y: 0, width: W, height: H)
         } else if media.hasTrack {
-            if let art {
-                model.lockInteractiveRect = card.union(CGRect(x: art.x - artSize / 2, y: art.y - artSize / 2,
-                                                              width: artSize, height: artSize))
-            } else {
-                model.lockInteractiveRect = card
-            }
+            model.lockInteractiveRect = card
         } else {
             model.lockInteractiveRect = .zero
         }
@@ -707,9 +656,6 @@ struct LockScreenWidget: View {
     @ObservedObject var settings: AppSettings
     var artNS: Namespace.ID? = nil
     @ObservedObject var flight: LockFlight
-    /// Kapak kartın üstünde büyük gösteriliyor (iPhone kilit ekranı gibi).
-    var artLarge = false
-    var onArtTap: () -> Void = {}
     var onExpand: () -> Void = {}
 
     /// Küçük kart her zaman küçük kalır; sözler büyük sahnede gösterilir.
@@ -760,24 +706,18 @@ struct LockScreenWidget: View {
     }
 
     /// iPhone kilit ekranı oynatıcısı: solda küçük kapak, yanında şarkı ve sanatçı, sağda ses dalgası.
-    /// Kapak büyütülünce küçük kapak karttan çıkar ve yazılar ortalanır.
+    /// Kapağa dokununca sözler tam ekran açılır (kapak sahneye uçar).
     private var header: some View {
         HStack(spacing: 12) {
-            if !artLarge {
-                ArtworkView(image: media.artwork, cornerRadius: 9, tint: media.source?.tint ?? .pink)
-                    .matched("lockArt", in: artNS)
-                    .reportFrame { [flight] r in flight.artCard = r }
-                    .opacity(flight.active ? 0 : 1)
-                    .frame(width: 50, height: 50)
-                    .shadow(color: .black.opacity(0.3), radius: 6, y: 3)
-                    .contentShape(Rectangle())
-                    .onTapGesture { onArtTap() }
-                    .help(L10n.s("Tap to enlarge artwork", tr: "Kapağı büyütmek için dokun", de: "Tippen, um das Cover zu vergrößern", fr: "Touchez pour agrandir la pochette", es: "Toca para ampliar la portada", ja: "タップしてアートワークを拡大", zh: "轻点放大封面"))
-            } else {
-                // Sağdaki ses dalgasıyla dengelemek için boşluk: yazılar tam ortada durur.
-                Color.clear.frame(width: 26, height: 20)
-            }
-            VStack(alignment: artLarge ? .center : .leading, spacing: 2) {
+            ArtworkView(image: media.artwork, cornerRadius: 9, tint: media.source?.tint ?? .pink)
+                .matched("lockArt", in: artNS)
+                .reportFrame { [flight] r in flight.artCard = r }
+                .opacity(flight.active ? 0 : 1)
+                .frame(width: 50, height: 50)
+                .shadow(color: .black.opacity(0.3), radius: 6, y: 3)
+                .contentShape(Rectangle())
+                .onTapGesture { toggle() }
+            VStack(alignment: .leading, spacing: 2) {
                 Text(media.track?.title ?? "")
                     .font(.system(size: 15.5, weight: .semibold))
                     .foregroundStyle(.white)
@@ -791,7 +731,7 @@ struct LockScreenWidget: View {
                     .truncationMode(.tail)
                     .reportFrame { [flight] r in flight.artistCard = r }
             }
-            .frame(maxWidth: .infinity, alignment: artLarge ? .center : .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             EqualizerView(color: .white.opacity(0.75), isPlaying: media.isPlaying, bars: 5, barWidth: 2.5,
                           seed: media.track.map { Self.seed($0.id) } ?? 0)
                 .frame(width: 26, height: 16)
