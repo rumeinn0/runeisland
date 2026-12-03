@@ -140,24 +140,27 @@ struct SettingsView: View {
         withAnimation(spring) { slide = 0 } completion: { if slide == 0 { current = nil } }
     }
 
+    private enum DragMode { case back, forward }
+    @State private var dragMode: DragMode?
+
     private func dragChanged(_ dx: CGFloat, width: CGFloat) {
         guard width > 0 else { return }
-        if current != nil {
-            // Açık sayfa: sağa sürükleyerek geri.
-            if !dragging { dragging = true }
-            slide = min(1, max(0, 1 - max(0, dx) / width))
-        } else if current == nil, let f = forwardPage, dx < 0 {
-            // Ana liste: sola sürükleyerek ileri.
-            if !dragging { dragging = true; current = f; slide = 0 }
-            slide = min(1, max(0, -dx / width))
+        if dragMode == nil {
+            if current != nil, dx > 0 { dragMode = .back }
+            else if current == nil, let f = forwardPage, dx < 0 { dragMode = .forward; current = f; slide = 0 }
+            else { return }
+        }
+        switch dragMode {
+        case .back: slide = min(1, max(0, 1 - dx / width))
+        case .forward: slide = min(1, max(0, -dx / width))
+        case nil: break
         }
     }
 
     private func dragEnded(_ dx: CGFloat, width: CGFloat) {
-        guard dragging else { return }
-        dragging = false
-        let past = slide
-        if past > 0.5 {
+        guard dragMode != nil else { return }
+        dragMode = nil
+        if slide > 0.5 {
             withAnimation(spring) { slide = 1 }
         } else {
             if let c = current { forwardPage = c }
@@ -171,8 +174,10 @@ struct SettingsView: View {
                 ScrollView {
                     SettingsHome(model: model, settings: settings, watcher: model.notifications) { p in push(p) }
                 }
-                .offset(x: -slide * geo.size.width * 0.28)
-                .opacity(1 - 0.35 * slide)
+                .scaleEffect(1 - 0.06 * slide, anchor: .center)
+                .offset(x: -slide * geo.size.width * 0.22)
+                .opacity(1 - 0.4 * slide)
+                .blur(radius: 2 * slide)
                 .allowsHitTesting(current == nil)
 
                 if let page = current {
@@ -180,7 +185,8 @@ struct SettingsView: View {
                         SettingsPageView(page: page, model: model, settings: settings, watcher: model.notifications) { pop() }
                     }
                     .background(SettingsBackdrop())
-                    .shadow(color: .black.opacity(0.18 * slide), radius: 12, x: -4)
+                    .clipShape(RoundedRectangle(cornerRadius: 26 * (1 - slide), style: .continuous))
+                    .shadow(color: .black.opacity(0.22 * (1 - abs(slide - 0.5) * 0.6) * (slide < 1 ? 1 : 0)), radius: 18, x: -6)
                     .offset(x: (1 - slide) * geo.size.width)
                     .allowsHitTesting(slide == 1)
                 }
@@ -1106,54 +1112,128 @@ struct IslandPreviewCard: View {
     @ObservedObject var settings: AppSettings
     var fixedPhase: Int? = nil
 
-    /// Oynatma sırası: boşta → müzik → genişlemiş oynatıcı → müzik → ses → bildirim → ekran kaydı
+    /// Playback order: idle → music → expanded player → music → volume → notification → screen recording
     private static let sequence = [0, 1, 4, 1, 2, 3, 5]
-    private static let step: TimeInterval = 2.3
+    private static let step: TimeInterval = 2.4
+
+    private static func title(_ phase: Int) -> (String, String) {
+        switch phase {
+        case 1: return ("music.note", L10n.s("Now Playing", tr: "Şimdi Çalıyor", de: "Aktuelle Wiedergabe", fr: "Lecture en cours", es: "En reproducción", ja: "再生中", zh: "正在播放"))
+        case 2: return ("speaker.wave.2.fill", L10n.s("Volume HUD", tr: "Ses Göstergesi", de: "Lautstärke-Anzeige", fr: "Volume", es: "Volumen", ja: "音量表示", zh: "音量提示"))
+        case 3: return ("bell.badge.fill", L10n.s("Notification", tr: "Bildirim", de: "Mitteilung", fr: "Notification", es: "Notificación", ja: "通知", zh: "通知"))
+        case 4: return ("rectangle.expand.vertical", L10n.s("Expanded Panel", tr: "Genişlemiş Panel", de: "Erweitertes Panel", fr: "Panneau étendu", es: "Panel ampliado", ja: "拡張パネル", zh: "展开面板"))
+        case 5: return ("record.circle", L10n.s("Screen Recording", tr: "Ekran Kaydı", de: "Bildschirmaufnahme", fr: "Enregistrement", es: "Grabación", ja: "画面収録", zh: "屏幕录制"))
+        default: return ("capsule.fill", L10n.s("Idle", tr: "Boşta", de: "Ruhezustand", fr: "Repos", es: "Inactivo", ja: "待機", zh: "空闲"))
+        }
+    }
 
     var body: some View {
-        GeometryReader { g in
-            TimelineView(.periodic(from: .now, by: Self.step)) { ctx in
-                let i = Int(ctx.date.timeIntervalSinceReferenceDate / Self.step) % Self.sequence.count
-                let phase = fixedPhase ?? Self.sequence[i]
-                ZStack(alignment: .top) {
-                    Wallpaper.gradient
-                    Circle().fill(.white.opacity(0.18)).frame(width: 240).blur(radius: 55).offset(x: -g.size.width * 0.3, y: 80)
-                    Circle().fill(Color.cyan.opacity(0.25)).frame(width: 200).blur(radius: 50).offset(x: g.size.width * 0.32, y: 110)
-
-                    // Sahte menü çubuğu
-                    HStack(spacing: 12) {
-                        Image(systemName: "apple.logo")
-                        Text("Finder").fontWeight(.semibold)
-                        Text("Dosya")
-                        Spacer()
-                        Image(systemName: "wifi")
-                        Text("12:41")
-                    }
-                    .font(.system(size: 9.5))
-                    .foregroundStyle(.white.opacity(0.92))
-                    .padding(.horizontal, 12)
-                    .frame(height: 18)
-                    .background(.white.opacity(0.12))
-
-                    MiniSideHUD(edge: settings.hudEdge, visible: phase == 2)
-                        .frame(width: g.size.width, height: g.size.height)
-
-                    MiniIsland(style: settings.style, phase: phase,
-                               scale: min(0.72, (g.size.width - 36) / CGFloat(max(settings.expandedWidth, 400))),
-                               settings: settings)
-                }
-                .frame(width: g.size.width, height: g.size.height)
-                .clipped()
+        TimelineView(.periodic(from: .now, by: Self.step)) { ctx in
+            let i = Int(ctx.date.timeIntervalSinceReferenceDate / Self.step) % Self.sequence.count
+            let phase = fixedPhase ?? Self.sequence[i]
+            VStack(spacing: 10) {
+                screen(phase: phase)
+                if fixedPhase == nil { caption(phase: phase, index: i) }
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 196)
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(.white.opacity(0.15), lineWidth: 1)
+    }
+
+    /// A tiny display: dark bezel, wallpaper, menu bar, a ghost window and a dock — with the island on top.
+    private func screen(phase: Int) -> some View {
+        GeometryReader { g in
+            ZStack(alignment: .top) {
+                Wallpaper.gradient
+                Circle().fill(.white.opacity(0.2)).frame(width: 220).blur(radius: 50).offset(x: -g.size.width * 0.32, y: 70)
+                Circle().fill(Color.cyan.opacity(0.28)).frame(width: 190).blur(radius: 46).offset(x: g.size.width * 0.34, y: 100)
+
+                // Ghost window
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(.white.opacity(0.16))
+                    .overlay(alignment: .topLeading) {
+                        HStack(spacing: 3) {
+                            ForEach([Color.red, .yellow, .green], id: \.self) { Circle().fill($0.opacity(0.85)).frame(width: 5, height: 5) }
+                        }.padding(6)
+                    }
+                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(.white.opacity(0.22), lineWidth: 0.5))
+                    .frame(width: g.size.width * 0.46, height: g.size.height * 0.42)
+                    .offset(x: g.size.width * 0.04, y: g.size.height * 0.3)
+
+                // Menu bar
+                HStack(spacing: 10) {
+                    Image(systemName: "apple.logo")
+                    Text("Finder").fontWeight(.semibold)
+                    Text(L10n.s("File", tr: "Dosya", de: "Ablage", fr: "Fichier", es: "Archivo", ja: "ファイル", zh: "文件"))
+                    Text(L10n.s("Edit", tr: "Düzen", de: "Bearbeiten", fr: "Édition", es: "Edición", ja: "編集", zh: "编辑"))
+                    Text(L10n.s("View", tr: "Görünüm", de: "Darstellung", fr: "Présentation", es: "Visualización", ja: "表示", zh: "显示"))
+                    Spacer()
+                    Image(systemName: "battery.100percent")
+                    Image(systemName: "wifi")
+                    Text("12:41")
+                }
+                .font(.system(size: 8.5))
+                .foregroundStyle(.white.opacity(0.92))
+                .padding(.horizontal, 10)
+                .frame(height: 16)
+                .frame(maxWidth: .infinity)
+                .background(.black.opacity(0.14))
+
+                // Dock
+                HStack(spacing: 5) {
+                    ForEach(Array([Color.blue, .orange, .green, .pink, .purple, .teal].enumerated()), id: \.offset) { _, c in
+                        RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+                            .fill(LinearGradient(colors: [c.opacity(0.95), c.opacity(0.6)], startPoint: .top, endPoint: .bottom))
+                            .frame(width: 13, height: 13)
+                    }
+                }
+                .padding(.horizontal, 7).padding(.vertical, 4)
+                .background(Capsule().fill(.white.opacity(0.2)))
+                .overlay(Capsule().strokeBorder(.white.opacity(0.25), lineWidth: 0.5))
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, 6)
+
+                MiniSideHUD(edge: settings.hudEdge, visible: phase == 2)
+                    .frame(width: g.size.width, height: g.size.height)
+
+                MiniIsland(style: settings.style, phase: phase,
+                           scale: min(0.72, (g.size.width - 28) / CGFloat(max(settings.expandedWidth, 400))),
+                           settings: settings)
+                    .padding(.top, settings.style == .notch ? 0 : 16)
+            }
+            .frame(width: g.size.width, height: g.size.height)
+            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        }
+        .padding(6)
+        .background(
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                .fill(LinearGradient(colors: [Color(white: 0.16), Color(white: 0.04)], startPoint: .top, endPoint: .bottom))
         )
-        .shadow(color: .black.opacity(0.15), radius: 12, y: 6)
+        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(.white.opacity(0.14), lineWidth: 0.8))
+        .frame(height: 188)
+        .shadow(color: .black.opacity(0.22), radius: 14, y: 8)
+    }
+
+    private func caption(phase: Int, index: Int) -> some View {
+        let (symbol, name) = Self.title(phase)
+        return HStack(spacing: 10) {
+            Label(name, systemImage: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .labelStyle(.titleAndIcon)
+                .contentTransition(.opacity)
+                .id(phase)
+            Spacer()
+            HStack(spacing: 4) {
+                ForEach(0..<Self.sequence.count, id: \.self) { n in
+                    Capsule()
+                        .fill(Color.primary.opacity(n == index ? 0.55 : 0.15))
+                        .frame(width: n == index ? 14 : 5, height: 5)
+                }
+            }
+            .animation(.spring(response: 0.4, dampingFraction: 0.8), value: index)
+        }
+        .padding(.horizontal, 6)
+        .animation(.easeInOut(duration: 0.25), value: phase)
     }
 }
 
