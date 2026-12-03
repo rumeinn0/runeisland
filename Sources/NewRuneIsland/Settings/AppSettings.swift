@@ -234,7 +234,7 @@ final class AppSettings: ObservableObject {
             "gestureSensitivity": 1.0, "swapGestureAxes": false, "hideWhenIdle": false,
             "hideInFullscreen": true, "display": DisplayChoice.automatic.rawValue,
             "showMusicActivity": true, "showVolumeHUD": true, "showBrightnessHUD": true,
-            "showChargingActivity": true, "showNotifications": true, "hideSystemBanners": false,
+            "showChargingActivity": true, "showNotifications": true, "hideSystemBanners": true,
             "showStopwatchActivity": true, "showRecordingActivity": true, "showScreenshotActivity": true,
             "hudDuration": 1.7, "hideSystemHUD": true, "notificationDuration": 4.0,
             "useAlbumColors": true,
@@ -296,6 +296,11 @@ final class AppSettings: ObservableObject {
                 ud.removeObject(forKey: key)
             }
             ud.set(true, forKey: "lockLayoutV2")
+        }
+        // Bir kerelik: bildirimler yalnızca adada görünsün (macOS afişi ada gösterince kapatılır).
+        if !ud.bool(forKey: "notifIslandOnlyV1") {
+            ud.removeObject(forKey: "hideSystemBanners")
+            ud.set(true, forKey: "notifIslandOnlyV1")
         }
         lockScreenWidget = d.bool(forKey: "lockScreenWidget")
         lockWidgetPosition = LockWidgetPosition(rawValue: d.string(forKey: "lockWidgetPosition") ?? "") ?? .center

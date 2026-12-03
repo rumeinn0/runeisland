@@ -54,30 +54,99 @@ extension Color {
     }
 }
 
-/// Görüntüyü bir CALayer'da gösterir ve yavaş ölçek "nefesini" render sunucusuna bırakır.
-private struct BreathingImage: NSViewRepresentable {
+/// Apple Music'teki gibi akan kapak zemini: bulanık kapağın birkaç kopyası farklı hız ve yönlerde
+/// yavaşça döner ve süzülür; üst üste binen renkler canlı, sürekli değişen bir renk alanı oluşturur.
+/// Tüm hareket Core Animation'da (render sunucusunda) çalışır: SwiftUI her karede hiçbir şey hesaplamaz.
+private struct FlowingArtwork: NSViewRepresentable {
     let image: NSImage
-    let breathing: Bool
+    let flowing: Bool
+
+    /// (boyut: ekranın uzun kenarına oran, merkez x/y oranı, dönüş süresi sn (− ters yön), saydamlık, süzülme süresi)
+    private static let blobs: [(size: CGFloat, x: CGFloat, y: CGFloat, spin: Double, alpha: Float, drift: Double)] = [
+        (1.7, 0.5, 0.5, 90, 1.0, 0),
+        (1.15, 0.22, 0.28, -64, 0.9, 23),
+        (1.05, 0.8, 0.74, 52, 0.85, 29),
+        (0.85, 0.74, 0.2, -46, 0.75, 19),
+        (0.8, 0.3, 0.82, 38, 0.7, 31),
+    ]
 
     final class Host: NSView {
-        let imageLayer = CALayer()
-        var isBreathing = false
+        var layersList: [CALayer] = []
+        var isFlowing = false
         override init(frame: NSRect) {
             super.init(frame: frame)
             wantsLayer = true
-            imageLayer.contentsGravity = .resizeAspectFill
-            imageLayer.minificationFilter = .trilinear
-            imageLayer.magnificationFilter = .linear
-            layer?.addSublayer(imageLayer)
+            layer?.masksToBounds = true
+            for (i, _) in FlowingArtwork.blobs.enumerated() {
+                let l = CALayer()
+                l.contentsGravity = .resizeAspectFill
+                l.minificationFilter = .trilinear
+                l.magnificationFilter = .linear
+                if i > 0 {
+                    // Küçük lekelerin kenarı görünmesin: yumuşak dairesel maske.
+                    let m = CAGradientLayer()
+                    m.type = .radial
+                    m.colors = [NSColor.white.cgColor, NSColor.white.withAlphaComponent(0.6).cgColor, NSColor.clear.cgColor]
+                    m.locations = [0, 0.45, 1]
+                    m.startPoint = CGPoint(x: 0.5, y: 0.5)
+                    m.endPoint = CGPoint(x: 1, y: 1)
+                    l.mask = m
+                }
+                layer?.addSublayer(l)
+                layersList.append(l)
+            }
         }
         required init?(coder: NSCoder) { nil }
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
         override func layout() {
             super.layout()
+            let S = max(bounds.width, bounds.height)
             CATransaction.begin(); CATransaction.setDisableActions(true)
-            imageLayer.bounds = bounds
-            imageLayer.position = CGPoint(x: bounds.midX, y: bounds.midY)
+            for (i, b) in FlowingArtwork.blobs.enumerated() {
+                let l = layersList[i]
+                l.bounds = CGRect(x: 0, y: 0, width: S * b.size, height: S * b.size)
+                l.position = CGPoint(x: bounds.width * b.x, y: bounds.height * b.y)
+                l.opacity = b.alpha
+                l.mask?.frame = l.bounds
+            }
             CATransaction.commit()
+        }
+
+        func setFlowing(_ on: Bool) {
+            guard on != isFlowing else { return }
+            isFlowing = on
+            let S = max(bounds.width, bounds.height)
+            for (i, b) in FlowingArtwork.blobs.enumerated() {
+                let l = layersList[i]
+                if on {
+                    let r = CABasicAnimation(keyPath: "transform.rotation.z")
+                    r.fromValue = 0
+                    r.toValue = (b.spin > 0 ? 1 : -1) * Double.pi * 2
+                    r.duration = abs(b.spin)
+                    r.repeatCount = .infinity
+                    l.add(r, forKey: "spin")
+                    if b.drift > 0 {
+                        let d = CABasicAnimation(keyPath: "position")
+                        let p = l.position
+                        d.fromValue = NSValue(point: CGPoint(x: p.x - S * 0.07, y: p.y + S * 0.05))
+                        d.toValue = NSValue(point: CGPoint(x: p.x + S * 0.07, y: p.y - S * 0.05))
+                        d.duration = b.drift
+                        d.autoreverses = true
+                        d.repeatCount = .infinity
+                        d.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                        l.add(d, forKey: "drift")
+                    }
+                } else {
+                    // Durdururken o anki halinde dondur (sıçrama olmasın).
+                    if let p = l.presentation() {
+                        CATransaction.begin(); CATransaction.setDisableActions(true)
+                        l.transform = p.transform
+                        CATransaction.commit()
+                    }
+                    l.removeAnimation(forKey: "spin")
+                    l.removeAnimation(forKey: "drift")
+                }
+            }
         }
     }
 
@@ -85,32 +154,17 @@ private struct BreathingImage: NSViewRepresentable {
 
     func updateNSView(_ v: Host, context: Context) {
         let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
-        if (v.imageLayer.contents as AnyObject?) !== cg {
-            CATransaction.begin(); CATransaction.setDisableActions(true)
-            v.imageLayer.contents = cg
-            CATransaction.commit()
+        if (v.layersList.first?.contents as AnyObject?) !== cg {
+            let fade = CATransition()
+            fade.duration = 0.9
+            fade.type = .fade
+            for l in v.layersList {
+                l.add(fade, forKey: "contents")
+                l.contents = cg
+            }
         }
-        guard breathing != v.isBreathing else { return }
-        v.isBreathing = breathing
-        let current = (v.imageLayer.presentation()?.value(forKeyPath: "transform.scale") as? CGFloat) ?? 1
-        v.imageLayer.removeAnimation(forKey: "breathe")
-        if breathing {
-            let a = CABasicAnimation(keyPath: "transform.scale")
-            a.fromValue = 1.0
-            a.toValue = 1.12
-            a.duration = 14
-            a.autoreverses = true
-            a.repeatCount = .infinity
-            a.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            v.imageLayer.add(a, forKey: "breathe")
-        } else if current != 1 {
-            let a = CABasicAnimation(keyPath: "transform.scale")
-            a.fromValue = current
-            a.toValue = 1.0
-            a.duration = 0.8
-            a.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            v.imageLayer.add(a, forKey: "settle")
-        }
+        v.layoutSubtreeIfNeeded()
+        v.setFlowing(flowing)
     }
 }
 
@@ -119,10 +173,10 @@ struct ArtworkBackdrop: View {
     var tint: Color
     /// Albümün ana rengi: zemin bundan türetilir (siyah yerine).
     var base: Color? = nil
-    /// false: hareketsiz (ucuz). Kilit ekranındaki küçük kart böyle çizilir.
+    /// false: hareketsiz (ucuz).
     var animated = true
     @State private var blurred: NSImage?
-    @State private var breathe = false
+    @State private var flow = false
 
     init(image: NSImage?, tint: Color, base: Color? = nil, animated: Bool = true) {
         self.image = image
@@ -143,28 +197,22 @@ struct ArtworkBackdrop: View {
 
     var body: some View {
         GeometryReader { g in
-            // Görüntü ekranı her yönden taşacak kadar büyük: hiçbir kenar ya da köşe görünmez.
-            let side = max(g.size.width, g.size.height) * 1.35
             ZStack {
                 if let base {
-                    LinearGradient(colors: [base.darkened(0.45), base.darkened(0.72)],
+                    LinearGradient(colors: [base.darkened(0.2), base.darkened(0.5)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing)
                 } else {
                     Color.black
                 }
                 if let blurred {
-                    // Apple Music gibi: yalnızca çok yavaş, belli belirsiz bir "nefes" (ölçek). Dönme yok.
-                    // Nefes animasyonu Core Animation'da çalışır: SwiftUI her karede yeniden hesaplamaz,
-                    // ana iş parçacığı boşta kalır (önceden pencerenin en pahalı parçasıydı).
-                    BreathingImage(image: blurred, breathing: breathe)
-                        .frame(width: side, height: side)
+                    FlowingArtwork(image: blurred, flowing: flow)
                         .frame(width: g.size.width, height: g.size.height)
                         .transition(.opacity)
                 } else {
                     LinearGradient(colors: [tint.opacity(0.7), .black], startPoint: .topLeading, endPoint: .bottomTrailing)
                 }
-                // Okunabilirlik için hafif karartma + alta doğru koyulaşma
-                LinearGradient(colors: [.black.opacity(0.12), .black.opacity(0.34)], startPoint: .top, endPoint: .bottom)
+                // Okunabilirlik: renkleri öldürmeden hafif karartma, alta doğru biraz daha koyu.
+                LinearGradient(colors: [.black.opacity(0.06), .black.opacity(0.26)], startPoint: .top, endPoint: .bottom)
             }
             .frame(width: g.size.width, height: g.size.height)
             .clipped()
@@ -173,10 +221,10 @@ struct ArtworkBackdrop: View {
         .animation(.easeInOut(duration: 0.8), value: blurred)
         .onAppear {
             prepare()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { breathe = animated }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { flow = animated }
         }
         .onChange(of: animated) { _, a in
-            DispatchQueue.main.asyncAfter(deadline: .now() + (a ? 0.6 : 0)) { breathe = animated }
+            DispatchQueue.main.asyncAfter(deadline: .now() + (a ? 0.3 : 0)) { flow = animated }
         }
         .onChange(of: image) { _, _ in prepare() }
     }
@@ -195,14 +243,17 @@ struct ArtworkBackdrop: View {
 
     private static let cache = NSCache<NSImage, NSImage>()
 
-    /// 64 piksele küçült, bulanıklaştır, doygunluğu artır.
+    /// Küçült, bulanıklaştır, renkleri canlandır: Apple Music'teki gibi doygun ama yumuşak renk alanı.
     private static func makeBlurred(_ image: NSImage) -> NSImage? {
         guard let tiff = image.tiffRepresentation, let ci = CIImage(data: tiff) else { return nil }
-        let scale = 64 / max(ci.extent.width, ci.extent.height)
+        let scale = 96 / max(ci.extent.width, ci.extent.height)
         let small = ci.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
         let blurred = small.clampedToExtent()
-            .applyingGaussianBlur(sigma: 9)
-            .applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 1.35, kCIInputBrightnessKey: 0.02])
+            .applyingGaussianBlur(sigma: 7)
+            .applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 1.75,
+                                                            kCIInputBrightnessKey: 0.04,
+                                                            kCIInputContrastKey: 1.08])
+            .applyingFilter("CIVibrance", parameters: ["inputAmount": 0.6])
             .cropped(to: small.extent)
         let ctx = CIContext()
         guard let cg = ctx.createCGImage(blurred, from: blurred.extent) else { return nil }

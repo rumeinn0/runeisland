@@ -14,6 +14,9 @@ final class MorphHost: NSView {
     private let shade = PassthroughView()
     /// true: küçülürken rengi siyaha döner (adaya dönüşüyormuş gibi).
     var shadesToBlack = true
+    /// true: kaynak kart farklı görünümde (ör. cam kart); sahne büyürken belirir, küçülürken yol boyunca
+    /// yumuşakça erir — kart boyutuna varınca bir anda saydamlaşmaz.
+    var dissolves = false
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -140,6 +143,14 @@ final class MorphHost: NSView {
             shade.layer?.add(s, forKey: "morph.shade")
         }
         // shadesToBlack == false: kart zaten aynı zemine sahip; sahne solmadan, kartın kendisi olarak büyür.
+        if dissolves {
+            let f = CABasicAnimation(keyPath: "opacity")
+            f.fromValue = 0
+            f.toValue = 1
+            f.duration = 0.34
+            f.timingFunction = softEase
+            l.add(f, forKey: "morph.in.o")
+        }
     }
 
     /// Şu anki görünümden `rect`'e yumuşak kapanış.
@@ -158,8 +169,9 @@ final class MorphHost: NSView {
         shade.layer?.removeAllAnimations()
 
         let move: CFTimeInterval = 0.62
-        let fadeStart: CFTimeInterval = move - 0.05
-        let fadeDur: CFTimeInterval = 0.22
+        // Erirken: küçülmenin ilk üçte birinden sonra başlayıp karta varırken biter.
+        let fadeStart: CFTimeInterval = dissolves ? move * 0.28 : move - 0.05
+        let fadeDur: CFTimeInterval = dissolves ? move * 0.72 + 0.04 : 0.22
         let now = CACurrentMediaTime()
 
         CATransaction.begin()
@@ -208,7 +220,7 @@ final class MorphHost: NSView {
         o.beginTime = now + fadeStart
         o.duration = fadeDur
         o.fillMode = .backwards
-        o.timingFunction = softEase
+        o.timingFunction = dissolves ? CAMediaTimingFunction(name: .easeInEaseOut) : softEase
         l.add(o, forKey: "morph.o")
         CATransaction.commit()
 

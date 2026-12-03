@@ -229,6 +229,7 @@ final class LockScreenManager {
 
         // Büyük söz sahnesi: kendi katmanında, karttan tam ekrana Core Animation ile dönüşür.
         let scene = MorphHost(frame: root.bounds)
+        scene.dissolves = true                  // cam karttan doğar: büyürken belirir, küçülürken yumuşakça erir
         scene.shadesToBlack = false             // kilit ekranında cam karttan doğar, siyaha dönmez
         scene.autoresizingMask = [.width, .height]
         let sceneHost = IslandHostingView(rootView: LockSceneView(model: model, media: model.media, lyrics: model.lyrics))
