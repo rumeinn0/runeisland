@@ -111,10 +111,24 @@ final class AppSettings: ObservableObject {
     private let d = UserDefaults.standard
 
     // Varsayılan boyut / şekil değerleri
-    static let sizeDefaults: [String: Double] = [
-        "compactWidth": 150, "compactHeight": 32, "wingScale": 1.0,
-        "expandedWidth": 600, "cornerRadius": 38, "topMargin": 6
-    ]
+    /// Varsayılan ada menü çubuğunun içine sığar: çubuğun yüksekliği ölçülür, ada 1 pt boşlukla içine oturur.
+    /// (Çentikli ekranda ada zaten çentik boyutunu kullanır; bu değerler düz ekranlar içindir.)
+    static var sizeDefaults: [String: Double] {
+        let bar = Double(menuBarHeight)
+        let h = max(18, bar - 2)
+        return [
+            "compactWidth": (h * 5).rounded(), "compactHeight": h, "wingScale": 1.0,
+            "expandedWidth": 600, "cornerRadius": 38, "topMargin": 1
+        ]
+    }
+
+    /// Çentiksiz ekrandaki menü çubuğu yüksekliği (ölçülemezse 24 pt).
+    static var menuBarHeight: CGFloat {
+        let flat = NSScreen.screens.first { $0.safeAreaInsets.top == 0 } ?? NSScreen.main
+        guard let s = flat else { return 24 }
+        let bar = s.frame.maxY - s.visibleFrame.maxY
+        return bar >= 18 && bar <= 32 ? bar : 24
+    }
     static let animationDefaults: [String: Double] = [
         "animationSpeed": 1.0, "bounce": 0.26, "hoverDelay": 0.16
     ]
@@ -250,6 +264,11 @@ final class AppSettings: ObservableObject {
         Self.sizeDefaults.forEach { defaults[$0.key] = $0.value }
         Self.animationDefaults.forEach { defaults[$0.key] = $0.value }
         d.register(defaults: defaults)
+        // Bir kerelik: ada varsayılan olarak menü çubuğuna sığar (eski 150×32 / 6 pt boyut sıfırlanır).
+        if !UserDefaults.standard.bool(forKey: "menuBarFitV1") {
+            for key in ["compactWidth", "compactHeight", "topMargin"] { UserDefaults.standard.removeObject(forKey: key) }
+            UserDefaults.standard.set(true, forKey: "menuBarFitV1")
+        }
 
         style = IslandStyle(rawValue: d.string(forKey: "style") ?? "") ?? .island
         compactWidth = d.double(forKey: "compactWidth")

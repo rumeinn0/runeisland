@@ -483,7 +483,7 @@ struct SettingsPageView: View {
                           value: $settings.compactWidth, range: 90...280) { "\(Int($0)) pt" }
                 RowDivider()
                 SliderRow(symbol: "arrow.up.and.down", color: .indigo, title: L10n.t(.heightTitle),
-                          value: $settings.compactHeight, range: 24...46) { "\(Int($0)) pt" }
+                          value: $settings.compactHeight, range: 18...46) { "\(Int($0)) pt" }
                 RowDivider()
                 SliderRow(symbol: "arrow.left.and.right.square", color: .blue, title: L10n.t(.wingScaleTitle),
                           value: $settings.wingScale, range: 0.7...1.5) { "\(Int(($0 * 100).rounded()))%" }
