@@ -483,8 +483,10 @@ struct LockScreenWidgetRoot: View {
                 // 2) Kart zemini: tam ekran söz sahnesiyle AYNI albüm renkli zemin. Sahne bu kartın kendisi
                 //    olarak doğup büyür; arada renk değişimi olmaz. Kenarında ince cam ışığı.
                 if showCard && !expanded {
-                    LockSceneBackground(media: media)
-                        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+                    RoundedRectangle(cornerRadius: corner, style: .continuous)
+                        .fill(.clear)
+                        .glassSurface(settings.lockGlassStyle, tint: model.accentColor,
+                                      intensity: settings.lockGlassTint, cornerRadius: corner)
                         .glassRim(cornerRadius: corner, opacity: 0.8)
                         .frame(width: cardW, height: cardH)
                         .shadow(color: .black.opacity(0.28), radius: 28, y: 14)
@@ -788,37 +790,12 @@ struct LockScreenWidget: View {
                                      .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
     }
 
-    /// Alt sıra: solda sözler, ortada önceki / oynat / sonraki, sağda karıştır (iPhone'daki yıldız ve AirPlay yerine).
+    /// Alt sıra: tam ekran söz sahnesindekiyle BİREBİR aynı dizilim (karıştır · önceki · oynat · sonraki · tekrarla).
+    /// Geçişte bu sıra bütün olarak sahnedeki yerine uçar; hiçbir düğme kaybolmaz ya da sıçramaz.
     private var controls: some View {
-        HStack(spacing: 0) {
-            sideButton(symbol: "quote.bubble", active: false, enabled: settings.lockShowLyrics,
-                       help: L10n.s("Show lyrics larger", tr: "Sözleri büyük göster", de: "Liedtexte groß anzeigen", fr: "Afficher les paroles en grand", es: "Mostrar letras en grande", ja: "歌詞を大きく表示", zh: "放大显示歌词"),
-                       action: toggle)
-            Spacer(minLength: 0)
-            MusicTransportControls(media: media, size: Self.controlSize, showModes: false)
-                .fixedSize()
-                .reportFrame { [flight] r in flight.ctrlCard = r }
-                .opacity(flight.active ? 0 : 1)
-            Spacer(minLength: 0)
-            sideButton(symbol: "shuffle", active: media.shuffle, enabled: true,
-                       help: L10n.s("Shuffle", tr: "Karıştır", de: "Zufall", fr: "Aléatoire", es: "Aleatorio", ja: "シャッフル", zh: "随机播放"),
-                       action: { media.toggleShuffle() })
-        }
-    }
-
-    private func sideButton(symbol: String, active: Bool, enabled: Bool, help: String,
-                            action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(active ? tint : .white.opacity(enabled ? 0.75 : 0.25))
-                .frame(width: 34, height: 34)
-                .contentShape(Circle())
-        }
-        .buttonStyle(PressScaleStyle(scale: 0.86))
-        .disabled(!enabled)
-        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: active)
-        .help(help)
+        MusicTransportControls(media: media, size: Self.controlSize)
+            .reportFrame { [flight] r in flight.ctrlCard = r }
+            .opacity(flight.active ? 0 : 1)
     }
 
     private func glassButton(_ symbol: String, size: CGFloat, diameter: CGFloat, emphasized: Bool = false,
