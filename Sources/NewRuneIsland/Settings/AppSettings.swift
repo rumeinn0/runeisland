@@ -317,8 +317,8 @@ final class AppSettings: ObservableObject {
         autoCheckUpdates = d.bool(forKey: "autoCheckUpdates")
         autoInstallUpdates = d.bool(forKey: "autoInstallUpdates")
         language = AppLanguage(rawValue: d.string(forKey: "appLanguage") ?? "") ?? .system
-        L10n.shared.language = language
         launchAtLogin = SMAppService.mainApp.status == .enabled
+        L10n.shared.language = language
     }
 
     func resetSize() {
