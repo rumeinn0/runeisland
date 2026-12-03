@@ -100,10 +100,18 @@ final class VolumeController: ObservableObject {
 
     func setVolume(_ value: Float) {
         var v = Float32(max(0, min(1, value)))
+        // Kaydırıcı/hareket nadiren tam 0 verir; ve bazı çıkışlar (dahili hoparlör, AirPods)
+        // VirtualMainVolume 0'da bile hafifçe ses verir. macOS gibi: dipte sıfırla ve sustur.
+        if v < 0.01 { v = 0 }
+        if v > 0.995 { v = 1 }
         lastInternalSet = Date()
         var va = Self.volumeAddress
         AudioObjectSetPropertyData(deviceID, &va, 0, nil, UInt32(MemoryLayout<Float32>.size), &v)
-        if isMuted && v > 0 { setMuted(false) }
+        if v == 0 {
+            if !isMuted { setMuted(true) }
+        } else if isMuted {
+            setMuted(false)
+        }
         volume = v
     }
 

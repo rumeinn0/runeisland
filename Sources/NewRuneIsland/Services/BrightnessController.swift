@@ -48,8 +48,10 @@ final class BrightnessController: ObservableObject {
         guard let v = read() else { return }
         let delta = abs(v - brightness)
         guard delta > 0.002 else { return }
+        // Biz ayarladıktan hemen sonra ekran hedefe yumuşakça kayar; o ara değerleri
+        // geri yazarsak kaydırıcı parmağın altında geri zıplar. Kısa süre kendi değerimize güven.
+        guard Date().timeIntervalSince(lastInternalSet) > 0.6 else { return }
         brightness = v
-        guard Date().timeIntervalSince(lastInternalSet) > 0.4 else { return }
         // Otomatik parlaklık çok yavaş değişir; klavye tuşları hızlı adımlar atar.
         // Böylece HUD sadece kullanıcı parlaklığı değiştirdiğinde açılır.
         if delta > 0.012 || Date().timeIntervalSince(lastHUD) < 1.0 {
@@ -59,7 +61,9 @@ final class BrightnessController: ObservableObject {
     }
 
     func setBrightness(_ value: Float) {
-        let v = max(0, min(1, value))
+        var v = max(0, min(1, value))
+        if v < 0.005 { v = 0 }
+        if v > 0.995 { v = 1 }
         lastInternalSet = Date()
         _ = setFn?(display, v)
         brightness = v
