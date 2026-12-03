@@ -118,91 +118,137 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 struct SettingsView: View {
     let model: IslandViewModel
     @ObservedObject var settings: AppSettings
-    @State private var page: SettingsPage?
+    /// Ekranda olan (ya da kayarak gelen/giden) sayfa. nil → yalnızca ana liste.
+    @State private var current: SettingsPage?
+    /// Sayfanın görünürlüğü: 1 = tamamen açık, 0 = tamamen sağda (gizli). Parmağı birebir takip eder.
+    @State private var slide: CGFloat = 0
     /// Geri gidilen son sayfa: iki parmakla sola kaydırınca (ileri) yeniden açılır.
     @State private var forwardPage: SettingsPage?
+    @State private var dragging = false
 
-    private func goBack() {
-        guard let current = page else { return }
-        forwardPage = current
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.96)) { page = nil }
+    private let spring = Animation.spring(response: 0.42, dampingFraction: 0.96)
+
+    private func push(_ p: SettingsPage) {
+        forwardPage = nil
+        current = p; slide = 0
+        DispatchQueue.main.async { withAnimation(spring) { slide = 1 } }
     }
 
-    private func goForward() {
-        guard page == nil, let next = forwardPage else { return }
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.96)) { page = next }
+    private func pop() {
+        guard let c = current else { return }
+        forwardPage = c
+        withAnimation(spring) { slide = 0 } completion: { if slide == 0 { current = nil } }
+    }
+
+    private func dragChanged(_ dx: CGFloat, width: CGFloat) {
+        guard width > 0 else { return }
+        if current != nil {
+            // Açık sayfa: sağa sürükleyerek geri.
+            if !dragging { dragging = true }
+            slide = min(1, max(0, 1 - max(0, dx) / width))
+        } else if current == nil, let f = forwardPage, dx < 0 {
+            // Ana liste: sola sürükleyerek ileri.
+            if !dragging { dragging = true; current = f; slide = 0 }
+            slide = min(1, max(0, -dx / width))
+        }
+    }
+
+    private func dragEnded(_ dx: CGFloat, width: CGFloat) {
+        guard dragging else { return }
+        dragging = false
+        let past = slide
+        if past > 0.5 {
+            withAnimation(spring) { slide = 1 }
+        } else {
+            if let c = current { forwardPage = c }
+            withAnimation(spring) { slide = 0 } completion: { if slide == 0 { current = nil } }
+        }
     }
 
     var body: some View {
-        ZStack {
-            if let page {
+        GeometryReader { geo in
+            ZStack {
                 ScrollView {
-                    SettingsPageView(page: page, model: model, settings: settings, watcher: model.notifications) {
-                        goBack()
-                    }
+                    SettingsHome(model: model, settings: settings, watcher: model.notifications) { p in push(p) }
                 }
-                .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .trailing)))
-                .zIndex(1)
-            } else {
-                ScrollView {
-                    SettingsHome(model: model, settings: settings, watcher: model.notifications) { p in
-                        forwardPage = nil
-                        withAnimation(.spring(response: 0.42, dampingFraction: 0.96)) { page = p }
+                .offset(x: -slide * geo.size.width * 0.28)
+                .opacity(1 - 0.35 * slide)
+                .allowsHitTesting(current == nil)
+
+                if let page = current {
+                    ScrollView {
+                        SettingsPageView(page: page, model: model, settings: settings, watcher: model.notifications) { pop() }
                     }
+                    .background(SettingsBackdrop())
+                    .shadow(color: .black.opacity(0.18 * slide), radius: 12, x: -4)
+                    .offset(x: (1 - slide) * geo.size.width)
+                    .allowsHitTesting(slide == 1)
                 }
-                .transition(.asymmetric(insertion: .move(edge: .leading).combined(with: .opacity),
-                                        removal: .move(edge: .leading).combined(with: .opacity)))
             }
+            .background(TwoFingerSwipeCatcher(onChange: { dragChanged($0, width: geo.size.width) },
+                                              onEnd: { dragEnded($0, width: geo.size.width) }))
         }
         .frame(minWidth: 420, maxWidth: .infinity, minHeight: 540, maxHeight: .infinity)
         .background(SettingsBackdrop())
-        .background(TwoFingerSwipeCatcher(onBack: goBack, onForward: goForward))
     }
 }
 
-/// Trackpad'de iki parmakla yatay kaydırmayı (sağa = geri, sola = ileri) yakalar.
-/// Yalnızca ayarlar penceresi aktifken çalışır; dikey kaydırmaya ve yatay kaydırılan
-/// denetimlere (slider vb.) karışmaması için baskın yatay hareket gerekir.
+/// Trackpad'de iki parmakla yatay kaydırmayı yakalar ve parmağın toplam yatay yolunu bildirir
+/// (sağa pozitif). Yalnızca ayarlar penceresi aktifken çalışır; dikey kaydırmaya karışmaması için
+/// hareket baskın biçimde yatay olmalıdır (eksen kilitlenir).
 private struct TwoFingerSwipeCatcher: NSViewRepresentable {
-    let onBack: () -> Void
-    let onForward: () -> Void
+    let onChange: (CGFloat) -> Void
+    let onEnd: (CGFloat) -> Void
 
     func makeNSView(context: Context) -> NSView { CatcherView() }
     func updateNSView(_ v: NSView, context: Context) {
         guard let v = v as? CatcherView else { return }
-        v.onBack = onBack; v.onForward = onForward
+        v.onChange = onChange; v.onEnd = onEnd
     }
 
     final class CatcherView: NSView {
-        var onBack: (() -> Void)?
-        var onForward: (() -> Void)?
+        var onChange: ((CGFloat) -> Void)?
+        var onEnd: ((CGFloat) -> Void)?
         private var monitor: Any?
         private var dx: CGFloat = 0, dy: CGFloat = 0
-        private var fired = false
+        private var locked = false
+        private var inverted = true
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             if let m = monitor { NSEvent.removeMonitor(m); monitor = nil }
             guard window != nil else { return }
             monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] e in
-                self?.handle(e)
-                return e
+                self?.handle(e) == true ? nil : e
             }
         }
 
         deinit { if let m = monitor { NSEvent.removeMonitor(m) } }
 
-        private func handle(_ e: NSEvent) {
-            guard let w = window, e.window === w, w.isKeyWindow, e.hasPreciseScrollingDeltas else { return }
-            if e.phase == .began || e.phase == .mayBegin { dx = 0; dy = 0; fired = false }
-            guard e.momentumPhase == [] else { return }   // ivme olaylarını yok say
+        /// true → olay yatay hareket olarak tüketildi.
+        private func handle(_ e: NSEvent) -> Bool {
+            guard let w = window, e.window === w, w.isKeyWindow, e.hasPreciseScrollingDeltas else { return false }
+            if e.phase == .began || e.phase == .mayBegin { dx = 0; dy = 0; locked = false }
+            if e.momentumPhase != [] { return locked }
+            if e.phase == .ended || e.phase == .cancelled {
+                let was = locked
+                if was { onEnd?(finger(dx)) }
+                locked = false; dx = 0; dy = 0
+                return was
+            }
+            inverted = e.isDirectionInvertedFromDevice
             dx += e.scrollingDeltaX; dy += e.scrollingDeltaY
-            guard !fired, abs(dx) > 90, abs(dx) > abs(dy) * 2 else { return }
-            fired = true
-            // Doğal kaydırmada parmaklar sağa giderken scrollingDeltaX pozitiftir.
-            let toRight = e.isDirectionInvertedFromDevice ? dx > 0 : dx < 0
-            if toRight { onBack?() } else { onForward?() }
+            if !locked {
+                guard max(abs(dx), abs(dy)) > 8 else { return false }
+                guard abs(dx) > abs(dy) * 1.5 else { dx = 0; dy = 0; return false }
+                locked = true
+            }
+            onChange?(finger(dx))
+            return true
         }
+
+        /// Doğal kaydırmada parmaklar sağa giderken scrollingDeltaX pozitiftir.
+        private func finger(_ v: CGFloat) -> CGFloat { inverted ? v : -v }
     }
 }
 
