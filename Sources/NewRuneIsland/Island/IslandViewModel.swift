@@ -133,6 +133,10 @@ final class IslandViewModel: ObservableObject {
     let lockFlight = LockFlight()
     /// Kilit ekranı penceresinde tıklanabilir alan (SwiftUI koordinatı).
     var lockInteractiveRect: CGRect = .zero
+    /// Yalnızca müzik kartının çerçevesi (büyük kapak açıkken tıklanabilir alan daha geniştir).
+    var lockCardRect: CGRect = .zero
+    /// Kilit ekranında kapak büyütüldü mü (iPhone'daki gibi kapağa dokununca).
+    @Published var lockArtLarge = false
     @Published private(set) var bluetoothEvent: BluetoothEvent?
     @Published var reminderEvent: UpcomingEvent?
     @Published var clockMode: ClockMode = .stopwatch

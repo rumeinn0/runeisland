@@ -307,6 +307,12 @@ enum Snapshotter {
             win.orderOut(nil)
         }
         model.isLocked = true
+        model.media.injectDemo(track: model.media.track!, artwork: art, playing: true, position: 52)
+        model.lockArtLarge = true
+        saveViaWindow(LockScreenWidgetRoot(model: model, settings: settings)
+                        .background(ZStack { Wallpaper.gradient; Circle().fill(.cyan.opacity(0.4)).frame(width: 260).blur(radius: 50) }),
+                      size: CGSize(width: 1440, height: 900), to: "\(outputDir)/lock-widget-art.png")
+        model.lockArtLarge = false
         for expanded in [false, true] {
             model.lockWidgetExpanded = expanded
             saveViaWindow(Group {
