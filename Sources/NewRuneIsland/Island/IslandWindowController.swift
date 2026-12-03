@@ -48,6 +48,12 @@ final class IslandWindowController {
                                                object: nil, queue: .main) { [weak self] _ in
             self?.reposition()
         }
+        // Masaüstü değişince / tam ekran uygulamaya geçince ada (ve içindeki göstergeler) yeni masaüstünde de en üstte kalsın.
+        let wnc = NSWorkspace.shared.notificationCenter
+        wnc.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self, self.panel.isVisible || self.trackingTimer != nil else { return }
+            self.panel.orderFrontRegardless()
+        }
         model.settings.$display
             .dropFirst()
             .receive(on: DispatchQueue.main)

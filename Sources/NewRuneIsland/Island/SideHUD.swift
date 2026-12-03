@@ -184,7 +184,6 @@ final class SideHUDController {
     private let hud: SideHUDModel
     private let screen: () -> NSScreen?
     private var bag = Set<AnyCancellable>()
-    private var orderOutWork: DispatchWorkItem?
     private let settings: AppSettings
     /// Pencere çubuktan büyük: kayma, gölge ve yüzde yazısı sığsın.
     private static func size(for edge: HUDEdge) -> CGSize {
@@ -218,6 +217,31 @@ final class SideHUDController {
         settings.$hudEdge.dropFirst().receive(on: DispatchQueue.main)
             .sink { [weak self] e in self?.place(e) }
             .store(in: &bag)
+
+        // Panel hiç kapatılmaz (görünmezken saydam ve tıklanamaz). Kapatılıp yeniden açılan
+        // pencereler masaüstü değişiminden ya da tam ekran uygulamadan sonra bazen eski
+        // masaüstünde kalıyor, gösterge hiç görünmüyordu.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.place(settings.hudEdge)
+            self.panel.orderFrontRegardless()
+        }
+        let wnc = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.didActivateApplicationNotification] {
+            let o = wnc.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.reassert() }
+            observers.append(o)
+        }
+        let o = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
+                                                       object: nil, queue: .main) { [weak self] _ in self?.reassert() }
+        observers.append(o)
+    }
+
+    private var observers: [NSObjectProtocol] = []
+
+    /// Etkin masaüstü / ekran değişince paneli yeniden yerleştirip öne al.
+    private func reassert() {
+        place(settings.hudEdge)
+        panel.orderFrontRegardless()
     }
 
     /// Seçilen kenarın tam ortasına yerleştir.
@@ -235,18 +259,13 @@ final class SideHUDController {
     }
 
     private func appear() {
-        orderOutWork?.cancel()
-        if !panel.isVisible {
-            place(settings.hudEdge)
-            panel.orderFrontRegardless()
-        }
+        // Her gösterimde öne al: tam ekran uygulamanın masaüstünde de en üstte görünsün.
+        place(settings.hudEdge)
+        panel.orderFrontRegardless()
         panel.ignoresMouseEvents = false
     }
 
     private func disappear() {
         panel.ignoresMouseEvents = true
-        let work = DispatchWorkItem { [weak self] in self?.panel.orderOut(nil) }
-        orderOutWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: work)
     }
 }
