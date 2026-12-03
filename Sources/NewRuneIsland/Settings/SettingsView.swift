@@ -177,7 +177,6 @@ struct SettingsView: View {
                 .scaleEffect(1 - 0.06 * slide, anchor: .center)
                 .offset(x: -slide * geo.size.width * 0.22)
                 .opacity(1 - 0.4 * slide)
-                .blur(radius: 2 * slide)
                 .allowsHitTesting(current == nil)
 
                 if let page = current {
@@ -186,7 +185,13 @@ struct SettingsView: View {
                     }
                     .background(SettingsBackdrop())
                     .clipShape(RoundedRectangle(cornerRadius: 26 * (1 - slide), style: .continuous))
-                    .shadow(color: .black.opacity(0.22 * (1 - abs(slide - 0.5) * 0.6) * (slide < 1 ? 1 : 0)), radius: 18, x: -6)
+                    .background {
+                        if slide < 1 {
+                            RoundedRectangle(cornerRadius: 26 * (1 - slide), style: .continuous)
+                                .fill(Color.groupedBackground)
+                                .shadow(color: .black.opacity(0.25), radius: 18, x: -6)
+                        }
+                    }
                     .offset(x: (1 - slide) * geo.size.width)
                     .allowsHitTesting(slide == 1)
                 }
@@ -1144,8 +1149,12 @@ struct IslandPreviewCard: View {
         GeometryReader { g in
             ZStack(alignment: .top) {
                 Wallpaper.gradient
-                Circle().fill(.white.opacity(0.2)).frame(width: 220).blur(radius: 50).offset(x: -g.size.width * 0.32, y: 70)
-                Circle().fill(Color.cyan.opacity(0.28)).frame(width: 190).blur(radius: 46).offset(x: g.size.width * 0.34, y: 100)
+                    // Işıklar boyutu etkilemesin diye overlay'de: ZStack'i büyütüp içeriği yukarı itiyorlardı.
+                    .overlay {
+                        Circle().fill(RadialGradient(colors: [.white.opacity(0.2), .clear], center: .center, startRadius: 0, endRadius: 140)).frame(width: 140*2, height: 140*2).offset(x: -g.size.width * 0.32, y: 70)
+                        Circle().fill(RadialGradient(colors: [Color.cyan.opacity(0.28), .clear], center: .center, startRadius: 0, endRadius: 125)).frame(width: 125*2, height: 125*2).offset(x: g.size.width * 0.34, y: 100)
+                    }
+                    .clipped()
 
                 // Ghost window
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
@@ -1209,8 +1218,8 @@ struct IslandPreviewCard: View {
                 .fill(LinearGradient(colors: [Color(white: 0.16), Color(white: 0.04)], startPoint: .top, endPoint: .bottom))
         )
         .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(.white.opacity(0.14), lineWidth: 0.8))
+        .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(.black).shadow(color: .black.opacity(0.22), radius: 14, y: 8))
         .frame(height: 188)
-        .shadow(color: .black.opacity(0.22), radius: 14, y: 8)
     }
 
     private func caption(phase: Int, index: Int) -> some View {
@@ -1342,8 +1351,9 @@ struct MiniIsland: View {
         .frame(width: s.width, height: s.height)
         .clipShape(shape)
         .overlay(shape.stroke(.white.opacity(settings?.showBorder == true && phase > 0 ? 0.2 : 0), lineWidth: 1))
-        .shadow(color: phase == 4 ? accent.opacity(0.45) : .black.opacity(settings?.showShadow == false ? 0 : (phase == 3 ? 0.4 : 0.15)),
-                radius: phase >= 3 ? 18 : 4, y: 6)
+        .background(shape.fill(.black)
+            .shadow(color: phase == 4 ? accent.opacity(0.45) : .black.opacity(settings?.showShadow == false ? 0 : (phase == 3 ? 0.4 : 0.15)),
+                    radius: phase >= 3 ? 18 : 4, y: 6))
         .padding(.top, top)
         .scaleEffect(scale, anchor: .top)
         .frame(width: s.width * scale, height: (s.height + top) * scale, alignment: .top)
@@ -1534,8 +1544,12 @@ struct LockPreviewCard: View {
             let corner = CGFloat(settings.lockWidgetCorner) * scale
             ZStack(alignment: .top) {
                 Wallpaper.gradient
-                Circle().fill(.white.opacity(0.2)).frame(width: 200).blur(radius: 50).offset(x: -110, y: 40)
-                Circle().fill(Color.cyan.opacity(0.3)).frame(width: 180).blur(radius: 45).offset(x: 130, y: 150)
+                    // Işıklar boyutu etkilemesin diye overlay'de: ZStack'i büyütüp içeriği yukarı itiyorlardı.
+                    .overlay {
+                        Circle().fill(RadialGradient(colors: [.white.opacity(0.2), .clear], center: .center, startRadius: 0, endRadius: 130)).frame(width: 130*2, height: 130*2).offset(x: -110, y: 40)
+                        Circle().fill(RadialGradient(colors: [Color.cyan.opacity(0.3), .clear], center: .center, startRadius: 0, endRadius: 120)).frame(width: 120*2, height: 120*2).offset(x: 130, y: 150)
+                    }
+                    .clipped()
                 VStack(spacing: 0) {
                     if settings.lockShowIsland {
                         Capsule().fill(.black).frame(width: 64, height: 15).padding(.top, 5)

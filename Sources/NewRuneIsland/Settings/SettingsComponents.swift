@@ -21,67 +21,49 @@ extension Color {
 // MARK: - Liquid Glass ayarlar zemini
 
 extension View {
-    /// Ayar kartları: macOS 26'da gerçek Liquid Glass, öncesinde buzlu cam.
-    @ViewBuilder
+    /// Ayar kartları: cam görünümlü, ama canlı arka plan bulanıklığı olmadan.
+    /// Her kartın kendi canlı bulanıklığı (glassEffect / material) kaydırırken her karede arkayı yeniden
+    /// örnekliyordu; zemin zaten yumuşak bir degrade olduğundan yarı saydam dolgu aynı görünümü çok daha ucuza verir.
     func settingsGlass(cornerRadius: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        #if compiler(>=6.2)
-        if #available(macOS 26.0, *), !GlassRendering.disabled {
-            // Cam ayrı bir katman olarak arkada: yazı renkleri camdan etkilenmez.
-            self.background {
-                ZStack {
-                    Color.clear.glassEffect(.regular, in: shape)
-                    shape.fill(Color.groupedCell.opacity(0.42))
-                }
-            }
+        return self
+            .background(shape.fill(Color.groupedCell.opacity(0.78)))
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(colors: [.white.opacity(0.18), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom),
+                    lineWidth: 0.7)
+            )
             .clipShape(shape)
-        } else {
-            settingsGlassFallback(shape: shape)
-        }
-        #else
-        settingsGlassFallback(shape: shape)
-        #endif
-    }
-
-    private func settingsGlassFallback(shape: RoundedRectangle) -> some View {
-        self.background(.regularMaterial, in: shape)
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.6))
     }
 }
 
-/// Ayarların arkasında yavaşça süzülen renkli ışıklar; cam kartlar bunları kırarak gösterir.
+/// Ayarların arkasındaki yumuşak renkli ışıklar (durağan).
 struct SettingsBackdrop: View {
     @Environment(\.colorScheme) private var scheme
-    @State private var drift = false
 
+    // Durağan ve tek seferde rasterleştirilir (drawingGroup). Eskiden ışıklar sonsuz döngüde
+    // kayıyordu: tüm pencere her karede yeniden birleştiriliyor, kaydırma ~30 kare/sn'ye düşüyordu.
     var body: some View {
         let dark = scheme == .dark
         GeometryReader { g in
             ZStack {
                 Color.groupedBackground
                 blob(Color(red: 0.25, green: 0.45, blue: 1.0), size: g.size.width * 0.95)
-                    .offset(x: drift ? -g.size.width * 0.3 : -g.size.width * 0.12, y: drift ? -g.size.height * 0.32 : -g.size.height * 0.2)
+                    .offset(x: -g.size.width * 0.2, y: -g.size.height * 0.26)
                 blob(Color(red: 0.75, green: 0.35, blue: 1.0), size: g.size.width * 0.85)
-                    .offset(x: drift ? g.size.width * 0.32 : g.size.width * 0.18, y: drift ? -g.size.height * 0.02 : g.size.height * 0.1)
+                    .offset(x: g.size.width * 0.25, y: g.size.height * 0.04)
                 blob(Color(red: 1.0, green: 0.4, blue: 0.55), size: g.size.width * 0.8)
-                    .offset(x: drift ? -g.size.width * 0.1 : -g.size.width * 0.28, y: drift ? g.size.height * 0.36 : g.size.height * 0.26)
+                    .offset(x: -g.size.width * 0.2, y: g.size.height * 0.3)
                 blob(Color(red: 0.2, green: 0.85, blue: 0.8), size: g.size.width * 0.6)
-                    .offset(x: drift ? g.size.width * 0.25 : g.size.width * 0.35, y: drift ? g.size.height * 0.42 : g.size.height * 0.5)
+                    .offset(x: g.size.width * 0.3, y: g.size.height * 0.46)
             }
-            // Sonsuz animasyon yalnızca ışıklara uygulanır. withAnimation ile başlatılınca pencere açılırkenki
-            // yerleşim değişiklikleri de döngüye giriyor, ayar satırlarındaki yazılar sağa sola gidip geliyordu.
-            .animation(.easeInOut(duration: 9).repeatForever(autoreverses: true), value: drift)
-            .opacity(1)
-            .compositingGroup()
             .saturation(dark ? 1.1 : 1.0)
             .opacity(dark ? 0.85 : 0.6)
             .background(Color.groupedBackground)
+            .drawingGroup()
         }
         .ignoresSafeArea()
-        .onAppear {
-            DispatchQueue.main.async { drift = true }
-        }
+        .allowsHitTesting(false)
     }
 
     private func blob(_ c: Color, size: CGFloat) -> some View {
