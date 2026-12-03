@@ -58,6 +58,50 @@ final class LyricsService: ObservableObject {
     private var identity: String?
     private var retryWork: DispatchWorkItem?
     private var retries = 0
+    /// Son aramanın bilgileri ("Yanlış sözler" ile yeniden aramak için).
+    private var lastQuery: (title: String, artist: String, album: String, duration: Double, song: String)?
+
+    // MARK: Yanlış sözler
+
+    private static let rejectedKey = "rejectedLyrics"
+    /// Kullanıcının "yanlış" dediği sözlerin parmak izleri (şarkı anahtarı → izler). Bir daha seçilmezler.
+    private static var rejected: [String: [String]] {
+        get { UserDefaults.standard.dictionary(forKey: rejectedKey) as? [String: [String]] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: rejectedKey) }
+    }
+
+    /// Söz metninin kalıcı parmak izi (yalnızca harfler; zaman etiketleri ve boşluklar önemsiz).
+    static func fingerprint(_ text: String) -> String {
+        let n = normalize(text)
+        var h: UInt64 = 1469598103934665603
+        for b in n.utf8 { h = (h ^ UInt64(b)) &* 1099511628211 }
+        return String(h, radix: 36)
+    }
+
+    private static func fingerprint(of j: [String: Any]) -> String {
+        let synced = parseLRC(j["syncedLyrics"] as? String ?? "")
+        let text = synced.isEmpty ? (j["plainLyrics"] as? String ?? "") : synced.map(\.text).joined(separator: " ")
+        return fingerprint(text)
+    }
+
+    /// Şu anki sözler çalan şarkıya ait değil: bunları bir daha seçme ve başka bir aday ara.
+    func rejectCurrent() {
+        guard !isCustom, let q = lastQuery, let id = identity else { return }
+        let text = lines.isEmpty ? plainText : lines.map(\.text).joined(separator: " ")
+        guard !text.isEmpty else { return }
+        var r = Self.rejected
+        r[q.song, default: []].append(Self.fingerprint(text))
+        Self.rejected = r
+        cache[q.song] = nil
+        misses[q.song] = nil
+        LyricsDiskCache.remove(q.song)
+        state = .loading
+        lines = []
+        plainText = ""
+        fetchOnline(title: q.title, artist: q.artist, album: q.album, duration: q.duration, id: id, song: q.song)
+    }
+
+    var canReject: Bool { !isCustom && (isSynced || state == .plain) }
 
     var isSynced: Bool { state == .synced && !lines.isEmpty }
 
@@ -102,6 +146,7 @@ final class LyricsService: ObservableObject {
         }
         isCustom = false
         let song = LyricsDiskCache.songKey(title: title, artist: artist)
+        lastQuery = (title, artist, album, duration, song)
         var plainOnly = false
         var hasSyncedHit = false
         if let hit = cache[song] {
@@ -159,6 +204,7 @@ final class LyricsService: ObservableObject {
             // Tam eşleşme (get) senkronluysa diğerlerini beklemeye gerek yok.
             if remaining > 0 {
                 if let exact = list.first, exact["_exact"] != nil, Self.hasSynced(exact),
+                   !(Self.rejected[song] ?? []).contains(Self.fingerprint(of: exact)),
                    Self.matches(exact, title: title, artist: artist, duration: duration, tolerance: 3) {
                     self.tasks.forEach { $0.cancel() }
                     self.tasks.removeAll()
@@ -169,7 +215,7 @@ final class LyricsService: ObservableObject {
             }
             guard remaining == 0 else { return }
             self.tasks.removeAll()
-            if let best = self.best(found, title: title, artist: artist, duration: duration) {
+            if let best = self.best(found, title: title, artist: artist, duration: duration, song: song) {
                 self.retries = 0
                 self.finish(song: song, json: best)
             } else if failed {
@@ -197,16 +243,18 @@ final class LyricsService: ObservableObject {
         (j["plainLyrics"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
     }
 
-    private func best(_ list: [[String: Any]], title: String, artist: String, duration: Double) -> [String: Any]? {
-        // Sözü boş (enstrümantal / eksik) kayıtlar aday değil.
-        let usable = list.filter { Self.hasSynced($0) || Self.hasPlain($0) }
+    private func best(_ list: [[String: Any]], title: String, artist: String, duration: Double, song: String) -> [String: Any]? {
+        // Sözü boş (enstrümantal / eksik) ve kullanıcının "yanlış" dediği kayıtlar aday değil.
+        let rejected = Set(Self.rejected[song] ?? [])
+        let usable = list.filter { (Self.hasSynced($0) || Self.hasPlain($0)) && !rejected.contains(Self.fingerprint(of: $0)) }
         func score(_ j: [String: Any]) -> Double {
             let d = abs(((j["duration"] as? Double) ?? duration) - duration)
             let exactTitle = LyricsService.normalize(Self.clean(j["trackName"] as? String ?? "")) == LyricsService.normalize(Self.clean(title))
             return d - (Self.hasSynced(j) ? 100 : 0) - (exactTitle ? 1 : 0) - (j["_exact"] != nil ? 2 : 0)
         }
-        // Önce sıkı (±6 sn), bulunamazsa gevşek (±12 sn) süre toleransı.
-        for tol in [6.0, 12.0] {
+        // Önce sıkı (±4 sn), bulunamazsa biraz gevşek (±9 sn) süre toleransı. Daha fazlası başka bir
+        // sürümün (ya da başka bir şarkının) sözleri demek.
+        for tol in [4.0, 9.0] {
             let c = usable.filter { Self.matches($0, title: title, artist: artist, duration: duration, tolerance: tol) }
             if let b = c.min(by: { score($0) < score($1) }) { return b }
         }
@@ -477,8 +525,14 @@ final class LyricsService: ObservableObject {
     static func matches(_ j: [String: Any], title: String, artist: String, duration: Double, tolerance: Double = 6) -> Bool {
         let wantTitle = normalize(clean(title))
         let gotTitle = normalize(clean(j["trackName"] as? String ?? ""))
-        guard !wantTitle.isEmpty, !gotTitle.isEmpty,
-              wantTitle == gotTitle || gotTitle.hasPrefix(wantTitle) || wantTitle.hasPrefix(gotTitle) else { return false }
+        guard !wantTitle.isEmpty, !gotTitle.isEmpty else { return false }
+        if wantTitle != gotTitle {
+            // Önek eşleşmesi yalnızca adların büyük kısmı ortaksa: "Love" ≠ "Love Story", ama
+            // "Bohemian Rhapsody" ≈ "Bohemian Rhapsody Remastered".
+            let short = min(wantTitle.count, gotTitle.count), long = max(wantTitle.count, gotTitle.count)
+            let prefix = gotTitle.hasPrefix(wantTitle) || wantTitle.hasPrefix(gotTitle)
+            guard prefix, short >= 5, Double(short) / Double(long) >= 0.6 else { return false }
+        }
         // Sanatçılardan en az biri ortak olmalı ("A, B & C" / "A feat. B").
         func names(_ s: String) -> Set<String> {
             var t = s
@@ -489,9 +543,13 @@ final class LyricsService: ObservableObject {
         }
         let want = names(artist), got = names(j["artistName"] as? String ?? "")
         let artistOK = want.isEmpty || !want.isDisjoint(with: got)
-            || want.contains { w in got.contains { $0.contains(w) || w.contains($0) } }
+            || want.contains { w in got.contains { g in min(w.count, g.count) >= 4 && (g.contains(w) || w.contains(g)) } }
         guard artistOK else { return false }
-        if duration > 0, let d = j["duration"] as? Double, d > 0, abs(d - duration) > tolerance { return false }
+        if duration > 0 {
+            // Süresi bilinmeyen kayıt yalnızca tam eşleşme (get) ise kabul edilir.
+            guard let d = j["duration"] as? Double, d > 0 else { return j["_exact"] != nil }
+            if abs(d - duration) > tolerance { return false }
+        }
         return true
     }
 
@@ -542,10 +600,14 @@ enum LyricsDiskCache {
     static func load(_ key: String, duration: Double) -> Entry? {
         guard !disabled, var e = all[key] else { return nil }
         // Aynı adlı başka bir sürüm (canlı, uzun sürüm) olmasın.
-        if duration > 0, e.duration > 0, abs(e.duration - duration) > 12 { return nil }
+        if duration > 0, e.duration > 0, abs(e.duration - duration) > 9 { return nil }
         e.used = Date()
         var a = all; a[key] = e; all = a
         return e
+    }
+
+    static func remove(_ key: String) {
+        var a = all; a[key] = nil; all = a
     }
 
     static func save(_ key: String, synced: String, plain: String, duration: Double) {

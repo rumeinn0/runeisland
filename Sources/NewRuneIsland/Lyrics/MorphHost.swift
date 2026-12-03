@@ -131,7 +131,9 @@ final class MorphHost: NSView {
         l.add(spring("transform", NSValue(caTransform3D: from), NSValue(caTransform3D: CATransform3DIdentity)), forKey: "morph.t")
         l.add(spring("cornerRadius", startCorner, 0), forKey: "morph.c")
         // Adadan doğarken içerik bulanıktan netleşir: sahne "odaklanıyormuş" gibi belirir.
-        animateBlur(from: 42, to: 0, duration: 0.55, timing: settle)
+        // Cam karttan doğarken (kilit ekranı) bulanıklık yerine saydamlıkla belirir: tam ekran canlı
+        // bulanıklık süzgeci her karede pahalı, açılışı kastırıyordu.
+        if !dissolves { animateBlur(from: 42, to: 0, duration: 0.55, timing: settle) }
 
         if shadesToBlack {
             // Siyah adadan doğar, büyüdükçe albüm rengine boyanır.
@@ -198,7 +200,7 @@ final class MorphHost: NSView {
         l.add(t, forKey: "morph.t")
         l.add(c, forKey: "morph.c")
         // Kapanırken içerik bulanıklaşarak adaya çekilir.
-        animateBlur(from: 0, to: 34, duration: move * 0.8, timing: softEase, keep: true)
+        if !dissolves { animateBlur(from: 0, to: 34, duration: move * 0.8, timing: softEase, keep: true) }
 
         if shadesToBlack {
             // Küçülürken rengi yavaşça adanın siyahına döner.

@@ -87,9 +87,23 @@ final class MediaController: ObservableObject {
 
     private static let trackOffsetsKey = "trackLyricsOffsets"
 
-    func nudgeTrackOffset(_ delta: Double) {
+    /// "Dokunarak eşitle" açık: sıradaki söz satırı dokunuşu şarkıyı sarmaz, sözleri o ana hizalar.
+    @Published var lyricsSyncArmed = false
+
+    /// Dokunulan satır şu an söyleniyor: şarkıya özel kaydırmayı buna göre ayarlar (0,1 sn'lik adımlarla uğraşmadan).
+    func syncLyrics(toLineAt lineTime: Double) {
+        lyricsSyncArmed = false
+        // Satır, söylenmeye başladıktan ~0,25 sn sonra fark edilip dokunulur.
+        let reaction = 0.25
+        let base = lyricsPosition() - trackOffset
+        setTrackOffset(lineTime - base + reaction)
+    }
+
+    func nudgeTrackOffset(_ delta: Double) { setTrackOffset(trackOffset + delta) }
+
+    private func setTrackOffset(_ value: Double) {
         guard let id = track?.id else { return }
-        let v = min(2, max(-2, ((trackOffset + delta) * 100).rounded() / 100))
+        let v = min(15, max(-15, (value * 100).rounded() / 100))
         trackOffset = v
         var all = UserDefaults.standard.dictionary(forKey: Self.trackOffsetsKey) as? [String: Double] ?? [:]
         all[id] = v == 0 ? nil : v

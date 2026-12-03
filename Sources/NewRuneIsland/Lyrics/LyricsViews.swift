@@ -82,16 +82,8 @@ private struct FlowingArtwork: NSViewRepresentable {
                 l.contentsGravity = .resizeAspectFill
                 l.minificationFilter = .trilinear
                 l.magnificationFilter = .linear
-                if i > 0 {
-                    // Küçük lekelerin kenarı görünmesin: yumuşak dairesel maske.
-                    let m = CAGradientLayer()
-                    m.type = .radial
-                    m.colors = [NSColor.white.cgColor, NSColor.white.withAlphaComponent(0.6).cgColor, NSColor.clear.cgColor]
-                    m.locations = [0, 0.45, 1]
-                    m.startPoint = CGPoint(x: 0.5, y: 0.5)
-                    m.endPoint = CGPoint(x: 1, y: 1)
-                    l.mask = m
-                }
+                // Maske yok: küçük lekelerin yumuşak kenarı görüntünün içine önceden işlenir (softImage).
+                // Dönen katmanlarda maske her karede ekran dışı çizim gerektiriyor, açılışı kastırıyordu.
                 layer?.addSublayer(l)
                 layersList.append(l)
             }
@@ -107,7 +99,6 @@ private struct FlowingArtwork: NSViewRepresentable {
                 l.bounds = CGRect(x: 0, y: 0, width: S * b.size, height: S * b.size)
                 l.position = CGPoint(x: bounds.width * b.x, y: bounds.height * b.y)
                 l.opacity = b.alpha
-                l.mask?.frame = l.bounds
             }
             CATransaction.commit()
         }
@@ -152,15 +143,38 @@ private struct FlowingArtwork: NSViewRepresentable {
 
     func makeNSView(context: Context) -> Host { Host() }
 
+    /// Görüntünün kenarlarını dairesel olarak saydamlaştırır (lekeler birbirine yumuşakça karışsın).
+    private static let softCache = NSCache<CGImage, CGImage>()
+    static func softEdged(_ cg: CGImage) -> CGImage? {
+        if let hit = softCache.object(forKey: cg) { return hit }
+        let w = cg.width, h = cg.height
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        let r = CGFloat(min(w, h)) / 2
+        let center = CGPoint(x: CGFloat(w) / 2, y: CGFloat(h) / 2)
+        guard let g = CGGradient(colorSpace: CGColorSpaceCreateDeviceGray(),
+                                 colorComponents: [1, 1, 1, 0.6, 1, 0] as [CGFloat],
+                                 locations: [0, 0.45, 1], count: 3) else { return nil }
+        // Önce alfa maskesi olarak degrade, sonra görüntü yalnızca o alfaya çizilir.
+        ctx.drawRadialGradient(g, startCenter: center, startRadius: 0, endCenter: center, endRadius: r, options: [])
+        ctx.setBlendMode(.sourceIn)
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let out = ctx.makeImage()
+        if let out { softCache.setObject(out, forKey: cg) }
+        return out
+    }
+
     func updateNSView(_ v: Host, context: Context) {
         let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
         if (v.layersList.first?.contents as AnyObject?) !== cg {
+            let soft = cg.flatMap(Self.softEdged)
             let fade = CATransition()
             fade.duration = 0.9
             fade.type = .fade
-            for l in v.layersList {
+            for (i, l) in v.layersList.enumerated() {
                 l.add(fade, forKey: "contents")
-                l.contents = cg
+                l.contents = i == 0 ? cg : (soft ?? cg)
             }
         }
         v.layoutSubtreeIfNeeded()
@@ -224,7 +238,8 @@ struct ArtworkBackdrop: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { flow = animated }
         }
         .onChange(of: animated) { _, a in
-            DispatchQueue.main.asyncAfter(deadline: .now() + (a ? 0.3 : 0)) { flow = animated }
+            // Açılış dönüşümü bitince akmaya başlar: geçiş sırasında ekran kartına ek iş binmesin.
+            DispatchQueue.main.asyncAfter(deadline: .now() + (a ? 0.8 : 0)) { flow = animated }
         }
         .onChange(of: image) { _, _ in prepare() }
     }
@@ -285,7 +300,11 @@ struct LyricsScrollView: View {
             // Liste yalnızca satır değiştiğinde yeniden çizilir (takipçi sadece o zaman yayın yapar).
             SyncedLyricsList(lines: lyrics.lines, current: tracker.index, interlude: tracker.interlude,
                              fontSize: fontSize, horizontalPadding: horizontalPadding, media: media,
-                             onTap: { line in media.seek(to: line.time) },
+                             onTap: { line in
+                                 // "Dokunarak eşitle" açıksa dokunulan satır şu an söyleniyor demektir.
+                                 if media.lyricsSyncArmed { media.syncLyrics(toLineAt: line.time) }
+                                 else { media.seek(to: line.time) }
+                             },
                              onEdit: { editing = true })
         case .plain:
             ScrollView(showsIndicators: false) {
@@ -909,8 +928,29 @@ struct LyricsStage: View {
                         .opacity(dimmed ? 0 : 1)
                 }
 
-                // Söz zamanlaması değişince kısa bir bilgi
-                if showOffset {
+                // "Dokunarak eşitle" açıkken yönerge
+                if media.lyricsSyncArmed {
+                    HStack(spacing: 10) {
+                        Image(systemName: "hand.tap.fill")
+                            .symbolEffect(.pulse, options: .repeating)
+                        Text(L10n.s("Tap the line being sung right now", tr: "Şu an söylenen satıra dokun", de: "Tippe auf die Zeile, die gerade gesungen wird", fr: "Touchez la ligne chantée en ce moment", es: "Toca la línea que se canta ahora", ja: "今歌われている行をタップ", zh: "点按正在演唱的那一行"))
+                        Button {
+                            withAnimation(.easeOut(duration: 0.25)) { media.lyricsSyncArmed = false }
+                        } label: {
+                            Image(systemName: "xmark").font(.system(size: 11, weight: .bold))
+                                .frame(width: 22, height: 22)
+                                .background(Circle().fill(.white.opacity(0.18)))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.leading, 16).padding(.trailing, 8).padding(.vertical, 8)
+                    .liquidGlass(cornerRadius: 20)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.top, 30)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                } else if showOffset {
                     HStack(spacing: 8) {
                         Image(systemName: "metronome.fill")
                         Text(media.trackOffset == 0 ? L10n.s("This song: default timing", tr: "Bu şarkı: varsayılan zamanlama", de: "Dieser Song: Standard-Timing", fr: "Ce titre : synchro par défaut", es: "Esta canción: sincronización predeterminada", ja: "この曲：デフォルトのタイミング", zh: "本歌曲：默认时间")
@@ -993,10 +1033,23 @@ struct LyricsStage: View {
             Button(String(format: L10n.s("Open in %@", tr: "%@ Uygulamasında Aç", de: "In %@ öffnen", fr: "Ouvrir dans %@", es: "Abrir en %@", ja: "%@で開く", zh: "在 %@ 中打开"), media.source?.displayName ?? L10n.s("Player", tr: "Oynatıcı", de: "Player", fr: "Lecteur", es: "Reproductor", ja: "プレーヤー", zh: "播放器"))) { media.openPlayer() }
             Divider()
             Section(L10n.s("This Song", tr: "Bu şarkı", de: "Dieser Song", fr: "Ce titre", es: "Esta canción", ja: "この曲", zh: "本歌曲")) {
-                Button(L10n.s("Show Lyrics 0.1 s Earlier  ]", tr: "Sözleri 0,1 sn Erken Göster  ]", de: "Liedtext 0,1 s früher anzeigen  ]", fr: "Paroles 0,1 s plus tôt  ]", es: "Mostrar letra 0,1 s antes  ]", ja: "歌詞を0.1秒早く  ]", zh: "歌词提前 0.1 秒  ]")) { media.nudgeTrackOffset(0.1) }
-                Button(L10n.s("Show Lyrics 0.1 s Later  [", tr: "Sözleri 0,1 sn Geç Göster  [", de: "Liedtext 0,1 s später anzeigen  [", fr: "Paroles 0,1 s plus tard  [", es: "Mostrar letra 0,1 s después  [", ja: "歌詞を0.1秒遅く  [", zh: "歌词延后 0.1 秒  [")) { media.nudgeTrackOffset(-0.1) }
+                Button {
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { media.lyricsSyncArmed = true }
+                } label: {
+                    Label(L10n.s("Sync by Tapping the Current Line", tr: "Söylenen Satıra Dokunarak Eşitle", de: "Durch Tippen auf die aktuelle Zeile synchronisieren", fr: "Synchroniser en touchant la ligne chantée", es: "Sincronizar tocando la línea actual", ja: "今歌っている行をタップして同期", zh: "点按正在唱的歌词行来同步"), systemImage: "hand.tap")
+                }
+                .disabled(!lyrics.isSynced)
+                Button(L10n.s("Lyrics Earlier (0.5 s)", tr: "Sözler Daha Erken (0,5 sn)", de: "Liedtext früher (0,5 s)", fr: "Paroles plus tôt (0,5 s)", es: "Letra antes (0,5 s)", ja: "歌詞を早く（0.5秒）", zh: "歌词提前（0.5 秒）")) { media.nudgeTrackOffset(0.5) }
+                Button(L10n.s("Lyrics Later (0.5 s)", tr: "Sözler Daha Geç (0,5 sn)", de: "Liedtext später (0,5 s)", fr: "Paroles plus tard (0,5 s)", es: "Letra después (0,5 s)", ja: "歌詞を遅く（0.5秒）", zh: "歌词延后（0.5 秒）")) { media.nudgeTrackOffset(-0.5) }
                 Button(L10n.s("Reset Timing for This Song", tr: "Bu Şarkının Zamanlamasını Sıfırla", de: "Timing für diesen Song zurücksetzen", fr: "Réinitialiser la synchro de ce titre", es: "Restablecer sincronización de esta canción", ja: "この曲のタイミングをリセット", zh: "重置本歌曲的时间")) { media.resetTrackOffset() }
                     .disabled(media.trackOffset == 0)
+                Divider()
+                Button {
+                    lyrics.rejectCurrent()
+                } label: {
+                    Label(L10n.s("Wrong Lyrics? Find Others", tr: "Sözler Yanlış mı? Başkasını Bul", de: "Falscher Liedtext? Andere suchen", fr: "Mauvaises paroles ? En chercher d’autres", es: "¿Letra incorrecta? Buscar otra", ja: "歌詞が違う？別の歌詞を探す", zh: "歌词不对？查找其他"), systemImage: "arrow.triangle.2.circlepath")
+                }
+                .disabled(!lyrics.canReject)
             }
         } label: {
             Image(systemName: "ellipsis")
