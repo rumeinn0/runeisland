@@ -469,20 +469,26 @@ struct LockScreenWidgetRoot: View {
             let cardW = CGFloat(settings.lockWidgetWidth) * scale
             let cardH = cardHeight * scale
             let center = CGPoint(x: W / 2, y: H * CGFloat(settings.lockWidgetVertical))
-            let corner = expanded ? 0 : CGFloat(settings.lockWidgetCorner) * scale
-            let showCard = media.hasTrack || expanded
+            let corner = CGFloat(settings.lockWidgetCorner) * scale
+            let showCard = media.hasTrack
+            // Kart hiç kaldırılmaz: tam ekran açılınca yalnızca görünmez olur, kapanınca yerinde yeniden belirir.
+            // Eskiden kapanışta kart sıfırdan kuruluyordu; Liquid Glass'ın kendi belirme animasyonu ve içeriğin
+            // küçükten büyümesi, kapak ve düğmeler yerine indiği anda küçük bir "ışınlanma" gibi görünüyordu.
+            // Açılışta hızlıca söner (sahne üstünü örter); kapanışta sahne karta inerken belirir.
+            let fade: Animation = expanded ? .easeOut(duration: 0.18) : .easeInOut(duration: 0.3).delay(0.36)
 
             ZStack(alignment: .topLeading) {
-                // 1) Kapak ışıltısı (yalnızca küçük kartta)
-                if showCard && !expanded && settings.lockGlow {
+                // 1) Kapak ışıltısı
+                if showCard && settings.lockGlow {
                     glow(width: cardW, height: cardH)
                         .position(x: center.x, y: center.y + 16)
+                        .opacity(expanded ? 0 : 1)
+                        .animation(fade, value: expanded)
                         .transition(.opacity)
                 }
 
-                // 2) Kart zemini: tam ekran söz sahnesiyle AYNI albüm renkli zemin. Sahne bu kartın kendisi
-                //    olarak doğup büyür; arada renk değişimi olmaz. Kenarında ince cam ışığı.
-                if showCard && !expanded {
+                // 2) Kart zemini: albüm rengiyle hafif renklendirilmiş Liquid Glass.
+                if showCard {
                     RoundedRectangle(cornerRadius: corner, style: .continuous)
                         .fill(.clear)
                         .glassSurface(settings.lockGlassStyle, tint: model.accentColor,
@@ -491,33 +497,30 @@ struct LockScreenWidgetRoot: View {
                         .frame(width: cardW, height: cardH)
                         .shadow(color: .black.opacity(0.28), radius: 28, y: 14)
                         .position(center)
+                        .opacity(expanded ? 0 : 1)
+                        .animation(fade, value: expanded)
                         .transition(.opacity.animation(.easeInOut(duration: 0.32)))
                 }
 
-                // 3) İçerik
-                if !expanded {
-                    if media.hasTrack {
-                        LockScreenWidget(model: model, media: model.media, lyrics: model.lyrics,
-                                         weather: model.weather, calendar: model.calendar, battery: model.battery,
-                                         settings: settings, artNS: ns, flight: model.lockFlight) {
-                            withAnimation(morph) { model.lockWidgetExpanded = true }
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                        .background(GeometryReader { c in
-                            Color.clear
-                                .onAppear { cardHeight = c.size.height }
-                                .onChange(of: c.size.height) { _, h in cardHeight = h }
-                        })
-                        .scaleEffect(scale)
-                        .position(center)
-                        // Kapak ve oynatma düğmeleri sahneye uçar; geri kalanı (yazılar, sözler, karıştır)
-                        // anında kaybolmak yerine hafifçe bulanıklaşıp küçülerek söner, dönüşte aynı yoldan belirir.
-                        .transition(.asymmetric(
-                            insertion: .modifier(active: CardContentFade(progress: 0), identity: CardContentFade(progress: 1))
-                                .animation(.spring(response: 0.5, dampingFraction: 0.9).delay(0.18)),
-                            removal: .modifier(active: CardContentFade(progress: 0), identity: CardContentFade(progress: 1))
-                                .animation(.easeOut(duration: 0.26))))
+                // 3) İçerik: kapak ve oynatma sırası sahneye uçar (LockFlight); yazılar yerinde söner / belirir.
+                if media.hasTrack {
+                    LockScreenWidget(model: model, media: model.media, lyrics: model.lyrics,
+                                     weather: model.weather, calendar: model.calendar, battery: model.battery,
+                                     settings: settings, artNS: ns, flight: model.lockFlight) {
+                        withAnimation(morph) { model.lockWidgetExpanded = true }
                     }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .background(GeometryReader { c in
+                        Color.clear
+                            .onAppear { cardHeight = c.size.height }
+                            .onChange(of: c.size.height) { _, h in cardHeight = h }
+                    })
+                    .scaleEffect(scale)
+                    .position(center)
+                    .modifier(CardContentFade(progress: expanded ? 0 : 1))
+                    .animation(fade, value: expanded)
+                    .allowsHitTesting(!expanded)
+                    .transition(.opacity.animation(.easeInOut(duration: 0.3)))
                 }
             }
             .frame(width: W, height: H)
@@ -528,7 +531,6 @@ struct LockScreenWidgetRoot: View {
             .onChange(of: media.hasTrack) { _, _ in updateHitRect(W: W, H: H, cardW: cardW, cardH: cardH, center: center) }
         }
         .ignoresSafeArea()
-        .animation(.timingCurve(0.25, 0.1, 0.25, 1, duration: 0.5), value: model.lockWidgetExpanded)
         .animation(morph, value: media.hasTrack)
         .opacity(model.isLocked ? 1 : 0)
         .animation(.easeOut(duration: 0.4), value: model.isLocked)
@@ -860,7 +862,6 @@ struct CardContentFade: ViewModifier {
         content
             .opacity(progress)
             .blur(radius: (1 - progress) * 6)
-            .scaleEffect(0.96 + 0.04 * progress)
     }
 }
 
