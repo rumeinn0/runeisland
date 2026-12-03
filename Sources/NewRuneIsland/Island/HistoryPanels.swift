@@ -124,27 +124,27 @@ private struct EmptyState: View {
 }
 
 enum RelativeTime {
-    private static let fmt: RelativeDateTimeFormatter = {
+    private static var fmt: RelativeDateTimeFormatter {
         let f = RelativeDateTimeFormatter()
         f.unitsStyle = .abbreviated
-        f.locale = Locale(identifier: "tr_TR")
+        f.locale = L10n.locale
         return f
-    }()
-    private static let day: DateFormatter = {
+    }
+    private static var day: DateFormatter {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "tr_TR")
+        f.locale = L10n.locale
         f.setLocalizedDateFormatFromTemplate("d MMMM EEEE")
         return f
-    }()
+    }
 
     static func short(_ d: Date) -> String {
-        Date().timeIntervalSince(d) < 60 ? "şimdi" : fmt.localizedString(for: d, relativeTo: Date())
+        Date().timeIntervalSince(d) < 60 ? L10n.t(.now).lowercased(with: L10n.locale) : fmt.localizedString(for: d, relativeTo: Date())
     }
 
     static func dayTitle(_ d: Date) -> String {
         let cal = Calendar.current
-        if cal.isDateInToday(d) { return "Bugün" }
-        if cal.isDateInYesterday(d) { return "Dün" }
+        if cal.isDateInToday(d) { return L10n.t(.today) }
+        if cal.isDateInYesterday(d) { return L10n.t(.yesterday) }
         return day.string(from: d)
     }
 }
@@ -157,8 +157,8 @@ struct ClipboardPanel: View {
 
     var body: some View {
         if clipboard.history.isEmpty {
-            EmptyState(symbol: "doc.on.clipboard", title: "Pano geçmişi boş",
-                       subtitle: "Kopyaladıkların burada 30 gün saklanır. Tıklayınca yeniden kopyalanır.")
+            EmptyState(symbol: "doc.on.clipboard", title: L10n.t(.clipboardEmptyTitle),
+                       subtitle: L10n.t(.clipboardEmptySub))
         } else {
             let items = pinnedOnly ? clipboard.history.filter(\.pinned) : clipboard.history
             VStack(spacing: 2) {
@@ -212,15 +212,15 @@ struct ClipRow: View {
             }
             Spacer(minLength: 6)
             if copied {
-                Label("Kopyalandı", systemImage: "checkmark.circle.fill")
+                Label(L10n.s("Copied", tr: "Kopyalandı", de: "Kopiert", fr: "Copié", es: "Copiado", ja: "コピーしました", zh: "已复制"), systemImage: "checkmark.circle.fill")
                     .labelStyle(.iconOnly)
                     .font(.system(size: 14))
                     .foregroundStyle(Color(red: 0.2, green: 0.85, blue: 0.4))
                     .transition(.scale.combined(with: .opacity))
             } else if hovering {
                 HStack(spacing: 2) {
-                    rowButton(item.pinned ? "pin.slash.fill" : "pin.fill", help: item.pinned ? "Sabitlemeyi kaldır" : "Sabitle", action: pin)
-                    rowButton("xmark", help: "Sil", action: delete)
+                    rowButton(item.pinned ? "pin.slash.fill" : "pin.fill", help: item.pinned ? L10n.s("Unpin", tr: "Sabitlemeyi kaldır", de: "Loslösen", fr: "Détacher", es: "Desfijar", ja: "固定を解除", zh: "取消固定") : L10n.s("Pin", tr: "Sabitle", de: "Anheften", fr: "Épingler", es: "Fijar", ja: "固定", zh: "固定"), action: pin)
+                    rowButton("xmark", help: L10n.s("Delete", tr: "Sil", de: "Löschen", fr: "Supprimer", es: "Eliminar", ja: "削除", zh: "删除"), action: delete)
                 }
                 .transition(.opacity.combined(with: .scale(scale: 0.8)))
             } else if item.pinned {
@@ -243,21 +243,21 @@ struct ClipRow: View {
         .onHover { h in withAnimation(.easeOut(duration: 0.15)) { hovering = h } }
         .animation(.islandSnappy, value: copied)
         .contextMenu {
-            Button { copy() } label: { Label("Kopyala", systemImage: "doc.on.doc") }
-            Button { pin() } label: { Label(item.pinned ? "Sabitlemeyi Kaldır" : "Sabitle", systemImage: "pin") }
+            Button { copy() } label: { Label(L10n.s("Copy", tr: "Kopyala", de: "Kopieren", fr: "Copier", es: "Copiar", ja: "コピー", zh: "拷贝"), systemImage: "doc.on.doc") }
+            Button { pin() } label: { Label(item.pinned ? L10n.s("Unpin", tr: "Sabitlemeyi Kaldır", de: "Loslösen", fr: "Détacher", es: "Desfijar", ja: "固定を解除", zh: "取消固定") : L10n.s("Pin", tr: "Sabitle", de: "Anheften", fr: "Épingler", es: "Fijar", ja: "固定", zh: "固定"), systemImage: "pin") }
             if item.kind == .link, let t = item.text, let url = URL(string: t.hasPrefix("www.") ? "https://" + t : t) {
-                Button { NSWorkspace.shared.open(url) } label: { Label("Bağlantıyı Aç", systemImage: "safari") }
+                Button { NSWorkspace.shared.open(url) } label: { Label(L10n.s("Open Link", tr: "Bağlantıyı Aç", de: "Link öffnen", fr: "Ouvrir le lien", es: "Abrir enlace", ja: "リンクを開く", zh: "打开链接"), systemImage: "safari") }
             }
             Divider()
-            Button(role: .destructive) { delete() } label: { Label("Sil", systemImage: "trash") }
+            Button(role: .destructive) { delete() } label: { Label(L10n.s("Delete", tr: "Sil", de: "Löschen", fr: "Supprimer", es: "Eliminar", ja: "削除", zh: "删除"), systemImage: "trash") }
         }
         .help(item.text.map { String($0.prefix(400)) } ?? "")
     }
 
     private var title: String {
         if item.kind == .image {
-            if let img = item.image { return "Görsel · \(Int(img.size.width))×\(Int(img.size.height))" }
-            return "Görsel"
+            if let img = item.image { return String(format: L10n.s("Image · %d×%d", tr: "Görsel · %d×%d", de: "Bild · %d×%d", fr: "Image · %d×%d", es: "Imagen · %d×%d", ja: "画像 · %d×%d", zh: "图片 · %d×%d"), Int(img.size.width), Int(img.size.height)) }
+            return L10n.s("Image", tr: "Görsel", de: "Bild", fr: "Image", es: "Imagen", ja: "画像", zh: "图片")
         }
         // Çok satırlı metnin ilk anlamlı satırı.
         let t = item.text ?? ""
@@ -268,14 +268,16 @@ struct ClipRow: View {
     private var meta: String {
         var parts: [String] = []
         switch item.kind {
-        case .link: parts.append(URL(string: item.text ?? "")?.host ?? "Bağlantı")
-        case .color: parts.append("Renk")
-        case .code: parts.append("Kod")
-        case .image: parts.append("Görsel")
+        case .link: parts.append(URL(string: item.text ?? "")?.host ?? L10n.s("Link", tr: "Bağlantı", de: "Link", fr: "Lien", es: "Enlace", ja: "リンク", zh: "链接"))
+        case .color: parts.append(L10n.s("Color", tr: "Renk", de: "Farbe", fr: "Couleur", es: "Color", ja: "カラー", zh: "颜色"))
+        case .code: parts.append(L10n.s("Code", tr: "Kod", de: "Code", fr: "Code", es: "Código", ja: "コード", zh: "代码"))
+        case .image: parts.append(L10n.s("Image", tr: "Görsel", de: "Bild", fr: "Image", es: "Imagen", ja: "画像", zh: "图片"))
         case .text:
             let t = item.text ?? ""
             let lines = t.split(whereSeparator: \.isNewline).count
-            parts.append(lines > 1 ? "\(lines) satır" : "\(t.count) karakter")
+            parts.append(lines > 1
+                         ? String(format: L10n.s("%d lines", tr: "%d satır", de: "%d Zeilen", fr: "%d lignes", es: "%d líneas", ja: "%d行", zh: "%d 行"), lines)
+                         : String(format: L10n.s("%d characters", tr: "%d karakter", de: "%d Zeichen", fr: "%d caractères", es: "%d caracteres", ja: "%d文字", zh: "%d 个字符"), t.count))
         }
         parts.append(RelativeTime.short(item.date))
         return parts.joined(separator: " · ")
@@ -338,14 +340,14 @@ struct NotificationsPanel: View {
     var body: some View {
         if !watcher.isTrusted {
             HStack(spacing: 14) {
-                EmptyState(symbol: "lock.shield.fill", title: "Bildirim izni gerekli",
-                           subtitle: "Bildirimleri adada göstermek için Erişilebilirlik izni ver.")
-                LaunchChip(title: "İzin Ver", symbol: "hand.raised.fill", tint: .blue) { watcher.requestPermission() }
+                EmptyState(symbol: "lock.shield.fill", title: L10n.s("Notification access needed", tr: "Bildirim izni gerekli", de: "Mitteilungszugriff erforderlich", fr: "Accès aux notifications requis", es: "Se requiere acceso a notificaciones", ja: "通知へのアクセスが必要です", zh: "需要通知权限"),
+                           subtitle: L10n.s("Grant Accessibility access to show notifications in the island.", tr: "Bildirimleri adada göstermek için Erişilebilirlik izni ver.", de: "Erlaube den Bedienungshilfen-Zugriff, um Mitteilungen in der Insel anzuzeigen.", fr: "Autorisez l’accès Accessibilité pour afficher les notifications dans l’île.", es: "Concede acceso de Accesibilidad para mostrar notificaciones en la isla.", ja: "通知をアイランドに表示するには、アクセシビリティの許可が必要です。", zh: "授予辅助功能权限以在灵动岛中显示通知。"))
+                LaunchChip(title: L10n.t(.grantPermission), symbol: "hand.raised.fill", tint: .blue) { watcher.requestPermission() }
                     .frame(maxHeight: .infinity, alignment: .center)
             }
         } else if watcher.history.isEmpty {
-            EmptyState(symbol: "bell.slash.fill", title: "Bildirim yok",
-                       subtitle: "Gelen bildirimler burada 30 gün saklanır.")
+            EmptyState(symbol: "bell.slash.fill", title: L10n.s("No notifications", tr: "Bildirim yok", de: "Keine Mitteilungen", fr: "Aucune notification", es: "Sin notificaciones", ja: "通知はありません", zh: "没有通知"),
+                       subtitle: L10n.s("Incoming notifications are kept here for 30 days.", tr: "Gelen bildirimler burada 30 gün saklanır.", de: "Eingehende Mitteilungen werden hier 30 Tage aufbewahrt.", fr: "Les notifications reçues sont conservées ici 30 jours.", es: "Las notificaciones recibidas se guardan aquí durante 30 días.", ja: "受信した通知は30日間ここに保存されます。", zh: "收到的通知会在此保留 30 天。"))
         } else {
             VStack(spacing: 2) {
                 PanelHeader(title: "Bildirimler", count: watcher.history.count) {
@@ -409,7 +411,7 @@ struct NotificationRow: View {
                                 .background(Circle().fill(.white.opacity(0.14)))
                         }
                         .buttonStyle(PressScaleStyle(scale: 0.85))
-                        .help("Sil")
+                        .help(L10n.s("Delete", tr: "Sil", de: "Löschen", fr: "Supprimer", es: "Eliminar", ja: "削除", zh: "删除"))
                         .transition(.opacity.combined(with: .scale(scale: 0.7)))
                     } else {
                         Text(RelativeTime.short(n.date))
@@ -442,15 +444,15 @@ struct NotificationRow: View {
         .contextMenu {
             if n.appPath != nil {
                 Button { NSWorkspace.shared.open(URL(fileURLWithPath: n.appPath!)) } label: {
-                    Label("\(n.appName) uygulamasını aç", systemImage: "arrow.up.forward.app")
+                    Label(String(format: L10n.s("Open %@", tr: "%@ uygulamasını aç", de: "%@ öffnen", fr: "Ouvrir %@", es: "Abrir %@", ja: "%@を開く", zh: "打开 %@"), n.appName), systemImage: "arrow.up.forward.app")
                 }
             }
             Button {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString([n.title, n.body].filter { !$0.isEmpty }.joined(separator: "\n"), forType: .string)
-            } label: { Label("Metni kopyala", systemImage: "doc.on.doc") }
+            } label: { Label(L10n.s("Copy Text", tr: "Metni kopyala", de: "Text kopieren", fr: "Copier le texte", es: "Copiar texto", ja: "テキストをコピー", zh: "拷贝文本"), systemImage: "doc.on.doc") }
             Divider()
-            Button(role: .destructive, action: delete) { Label("Sil", systemImage: "trash") }
+            Button(role: .destructive, action: delete) { Label(L10n.s("Delete", tr: "Sil", de: "Löschen", fr: "Supprimer", es: "Eliminar", ja: "削除", zh: "删除"), systemImage: "trash") }
         }
     }
 }

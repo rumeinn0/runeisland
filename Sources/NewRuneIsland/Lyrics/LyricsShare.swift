@@ -97,8 +97,8 @@ enum LyricsShare {
               let png = rep.representation(using: .png, properties: [:]) else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.png]
-        let name = (media.track?.title ?? "Söz").replacingOccurrences(of: "/", with: "-")
-        panel.nameFieldStringValue = "\(name) – söz.png"
+        let name = (media.track?.title ?? L10n.s("Lyrics", tr: "Söz", de: "Liedtext", fr: "Paroles", es: "Letra", ja: "歌詞", zh: "歌词")).replacingOccurrences(of: "/", with: "-")
+        panel.nameFieldStringValue = "\(name) – " + L10n.s("lyrics", tr: "söz", de: "Liedtext", fr: "paroles", es: "letra", ja: "歌詞", zh: "歌词") + ".png"
         panel.directoryURL = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
         panel.level = .modalPanel
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -127,7 +127,7 @@ struct LyricsEditor: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(lyrics.isCustom ? "Sözleri düzenle" : "Kendi sözünü ekle")
+                    Text(lyrics.isCustom ? L10n.s("Edit Lyrics", tr: "Sözleri düzenle", de: "Liedtexte bearbeiten", fr: "Modifier les paroles", es: "Editar letras", ja: "歌詞を編集", zh: "编辑歌词") : L10n.s("Add Your Own Lyrics", tr: "Kendi sözünü ekle", de: "Eigene Liedtexte hinzufügen", fr: "Ajouter vos paroles", es: "Añadir tu propia letra", ja: "自分の歌詞を追加", zh: "添加自己的歌词"))
                         .font(.system(size: 20, weight: .bold))
                     Text("\(media.track?.title ?? "") — \(media.track?.artist ?? "")")
                         .font(.system(size: 13))
@@ -143,29 +143,29 @@ struct LyricsEditor: View {
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.black.opacity(0.25)))
                 .overlay(alignment: .topLeading) {
                     if text.isEmpty {
-                        Text("Her satıra bir söz yaz ya da yapıştır…")
+                        Text(L10n.s("Type or paste one lyric per line…", tr: "Her satıra bir söz yaz ya da yapıştır…", de: "Eine Zeile pro Liedtextzeile eingeben oder einfügen…", fr: "Saisissez ou collez une parole par ligne…", es: "Escribe o pega una frase por línea…", ja: "1行ごとに歌詞を入力または貼り付け…", zh: "每行输入或粘贴一句歌词…"))
                             .font(.system(size: 14, design: .rounded))
                             .foregroundStyle(.tertiary)
                             .padding(16)
                             .allowsHitTesting(false)
                     }
                 }
-            Label(hasTimes ? "Zaman etiketleri bulundu: sözler bu zamanlarla akacak."
-                           : "Zaman yoksa satırlar şarkıya otomatik yayılır. Kaydırma ayarı (Ayarlar › Sözler) ile ince ayar yapabilirsin.",
+            Label(hasTimes ? L10n.s("Time tags found: lyrics will follow these timings.", tr: "Zaman etiketleri bulundu: sözler bu zamanlarla akacak.", de: "Zeitmarken gefunden: Die Liedtexte folgen diesem Timing.", fr: "Balises de temps trouvées : les paroles suivront ce timing.", es: "Etiquetas de tiempo encontradas: la letra seguirá estos tiempos.", ja: "タイムタグが見つかりました。歌詞はこのタイミングで流れます。", zh: "找到时间标签：歌词将按此时间滚动。")
+                           : L10n.s("Without timings, lines are spread across the song automatically. Fine-tune with the sync offset (Settings › Lyrics).", tr: "Zaman yoksa satırlar şarkıya otomatik yayılır. Kaydırma ayarı (Ayarlar › Sözler) ile ince ayar yapabilirsin.", de: "Ohne Zeitmarken werden die Zeilen automatisch auf den Song verteilt. Feinabstimmung über den Versatz (Einstellungen › Liedtexte).", fr: "Sans temps, les lignes sont réparties automatiquement sur le titre. Ajustez avec le décalage (Réglages › Paroles).", es: "Sin tiempos, las líneas se reparten automáticamente por la canción. Ajusta con el desfase (Ajustes › Letras).", ja: "タイミングがない場合、行は曲全体に自動で配分されます。オフセット設定（設定 › 歌詞）で微調整できます。", zh: "没有时间标签时，歌词会自动分布到整首歌。可通过偏移设置（设置 › 歌词）微调。"),
                   systemImage: hasTimes ? "checkmark.circle.fill" : "wand.and.stars")
                 .font(.system(size: 12))
                 .foregroundStyle(hasTimes ? .green : .secondary)
             HStack {
                 if lyrics.isCustom {
-                    Button("Sözlerimi Sil", role: .destructive) {
+                    Button(L10n.s("Delete My Lyrics", tr: "Sözlerimi Sil", de: "Meine Liedtexte löschen", fr: "Supprimer mes paroles", es: "Eliminar mi letra", ja: "自分の歌詞を削除", zh: "删除我的歌词"), role: .destructive) {
                         lyrics.removeCustom()
                         done()
                     }
                 }
                 Spacer()
-                Button("Vazgeç") { done() }
+                Button(L10n.s("Cancel", tr: "Vazgeç", de: "Abbrechen", fr: "Annuler", es: "Cancelar", ja: "キャンセル", zh: "取消")) { done() }
                     .keyboardShortcut(.cancelAction)
-                Button("Kaydet") {
+                Button(L10n.s("Save", tr: "Kaydet", de: "Sichern", fr: "Enregistrer", es: "Guardar", ja: "保存", zh: "保存")) {
                     lyrics.saveCustom(text)
                     done()
                 }

@@ -52,12 +52,12 @@ struct WidgetCardBackground: View {
     }
 }
 
-private let trLocale = Locale(identifier: "tr_TR")
+private var trLocale: Locale { L10n.locale }
 
 struct ClockCard: View {
-    private static let time: DateFormatter = { let f = DateFormatter(); f.locale = trLocale; f.dateFormat = "HH:mm"; return f }()
-    private static let weekday: DateFormatter = { let f = DateFormatter(); f.locale = trLocale; f.dateFormat = "EEEE"; return f }()
-    private static let day: DateFormatter = { let f = DateFormatter(); f.locale = trLocale; f.dateFormat = "d MMMM"; return f }()
+    private static var time: DateFormatter { let f = DateFormatter(); f.locale = trLocale; f.dateFormat = "HH:mm"; return f }
+    private static var weekday: DateFormatter { let f = DateFormatter(); f.locale = trLocale; f.dateFormat = "EEEE"; return f }
+    private static var day: DateFormatter { let f = DateFormatter(); f.locale = trLocale; f.dateFormat = "d MMMM"; return f }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
@@ -139,8 +139,8 @@ struct WeatherCard: View {
                 .background(WidgetCardBackground(colors: Self.sky(for: w.code)))
             } else {
                 PermissionCard(symbol: "location.fill", tint: .cyan,
-                               title: weather.isAuthorized ? "Hava durumu yükleniyor" : "Hava durumu",
-                               action: weather.isAuthorized ? nil : "Konum izni ver") { weather.requestAccess() }
+                               title: weather.isAuthorized ? L10n.t(.weatherLoading) : L10n.t(.weatherTitle),
+                               action: weather.isAuthorized ? nil : L10n.t(.grantLocation)) { weather.requestAccess() }
             }
         }
     }
@@ -183,16 +183,16 @@ private struct WeatherSymbol: View {
 
 struct EventsCard: View {
     @ObservedObject var calendar: CalendarService
-    private static let time: DateFormatter = { let f = DateFormatter(); f.locale = trLocale; f.dateFormat = "HH:mm"; return f }()
+    private static var time: DateFormatter { let f = DateFormatter(); f.locale = trLocale; f.dateFormat = "HH:mm"; return f }
 
     var body: some View {
         if !calendar.authorized && calendar.todayEvents.isEmpty {
-            PermissionCard(symbol: "calendar", tint: .red, title: "Takvim",
-                           action: "Takvime erişim ver") { calendar.requestAccess() }
+            PermissionCard(symbol: "calendar", tint: .red, title: L10n.t(.calendarTitle),
+                           action: L10n.t(.grantCalendar)) { calendar.requestAccess() }
         } else {
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
-                    Text(calendar.todayEvents.isEmpty ? "BUGÜN" : "SIRADAKİ")
+                    Text(calendar.todayEvents.isEmpty ? L10n.s("TODAY", tr: "BUGÜN", de: "HEUTE", fr: "AUJOURD’HUI", es: "HOY", ja: "今日", zh: "今天") : L10n.s("UP NEXT", tr: "SIRADAKİ", de: "ALS NÄCHSTES", fr: "À SUIVRE", es: "A CONTINUACIÓN", ja: "次の予定", zh: "接下来"))
                         .font(.system(size: 10.5, weight: .bold))
                         .foregroundStyle(Color(red: 1, green: 0.38, blue: 0.35))
                     Spacer()
@@ -211,9 +211,9 @@ struct EventsCard: View {
                             .font(.system(size: 20))
                             .foregroundStyle(Color(red: 0.2, green: 0.85, blue: 0.4))
                         VStack(alignment: .leading, spacing: 1) {
-                            Text("Bugün başka etkinlik yok")
+                            Text(L10n.t(.noUpcomingEvents))
                                 .font(.system(size: 12.5, weight: .semibold))
-                            Text("Günün tadını çıkar")
+                            Text(L10n.t(.calendarEmptySub))
                                 .font(.system(size: 11))
                                 .foregroundStyle(.white.opacity(0.5))
                         }
@@ -247,7 +247,7 @@ struct EventsCard: View {
                 Text(e.title)
                     .font(.system(size: 11.5, weight: .semibold))
                     .lineLimit(1)
-                Text(now ? "Şimdi · \(Self.time.string(from: e.end))'a kadar"
+                Text(now ? String(format: L10n.s("Now · until %@", tr: "Şimdi · %@'a kadar", de: "Jetzt · bis %@", fr: "Maintenant · jusqu’à %@", es: "Ahora · hasta %@", ja: "今 · %@まで", zh: "现在 · 至 %@"), Self.time.string(from: e.end))
                          : "\(Self.time.string(from: e.start)) – \(Self.time.string(from: e.end))")
                     .font(.system(size: 10, weight: .medium).monospacedDigit())
                     .foregroundStyle(now ? tint : .white.opacity(0.5))
@@ -310,7 +310,7 @@ struct CompactUpcomingView: View {
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 let left = max(0, (e?.start ?? ctx.date).timeIntervalSince(ctx.date))
                 let mins = Int((left / 60).rounded(.up))
-                Text(left < 60 ? "Şimdi" : "\(mins) dk")
+                Text(left < 60 ? L10n.t(.now) : "\(mins) \(L10n.t(.minutesShort))")
                     .font(.system(size: 13, weight: .semibold).monospacedDigit())
                     .foregroundStyle(tint)
                     .lineLimit(1)

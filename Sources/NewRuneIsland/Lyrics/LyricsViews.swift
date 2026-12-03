@@ -247,22 +247,22 @@ struct LyricsScrollView: View {
                     .padding(.vertical, 40)
             }
             .overlay(alignment: .bottom) {
-                pill("Sözleri zamanla", symbol: "waveform.badge.plus") { editing = true }
+                pill(L10n.s("Sync lyrics", tr: "Sözleri zamanla", de: "Liedtexte synchronisieren", fr: "Synchroniser les paroles", es: "Sincronizar letras", ja: "歌詞のタイミング調整", zh: "调整歌词时间"), symbol: "waveform.badge.plus") { editing = true }
                     .padding(.bottom, 18)
             }
         case .loading:
-            message(symbol: nil, "Sözler aranıyor…")
+            message(symbol: nil, L10n.s("Searching lyrics…", tr: "Sözler aranıyor…", de: "Liedtexte werden gesucht…", fr: "Recherche des paroles…", es: "Buscando letras…", ja: "歌詞を検索中…", zh: "正在搜索歌词…"))
         case .notFound:
             VStack(spacing: 18) {
-                message(symbol: "quote.bubble", "Bu şarkı için söz bulunamadı")
+                message(symbol: "quote.bubble", L10n.s("No lyrics found for this song", tr: "Bu şarkı için söz bulunamadı", de: "Keine Liedtexte für diesen Song gefunden", fr: "Aucune parole trouvée pour ce titre", es: "No se encontró la letra de esta canción", ja: "この曲の歌詞が見つかりません", zh: "未找到这首歌的歌词"))
                     .frame(maxHeight: 120)
                 if media.hasTrack {
-                    pill("Kendi sözünü ekle", symbol: "plus.bubble.fill") { editing = true }
+                    pill(L10n.s("Add your own lyrics", tr: "Kendi sözünü ekle", de: "Eigene Liedtexte hinzufügen", fr: "Ajouter vos paroles", es: "Añadir tu propia letra", ja: "自分の歌詞を追加", zh: "添加自己的歌词"), symbol: "plus.bubble.fill") { editing = true }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .idle:
-            message(symbol: "music.note", media.hasTrack ? "Sözler yükleniyor…" : "Şu an çalan yok")
+            message(symbol: "music.note", media.hasTrack ? L10n.s("Loading lyrics…", tr: "Sözler yükleniyor…", de: "Liedtexte werden geladen…", fr: "Chargement des paroles…", es: "Cargando letras…", ja: "歌詞を読み込み中…", zh: "正在加载歌词…") : L10n.s("Nothing playing", tr: "Şu an çalan yok", de: "Keine Wiedergabe", fr: "Aucune lecture en cours", es: "Nada en reproducción", ja: "再生中の曲はありません", zh: "当前没有播放"))
         }
     }
 
@@ -722,11 +722,11 @@ struct LyricRow: View, Equatable {
         .onTapGesture { onTap() }
         .onHover { onHover($0) }
         .contextMenu {
-            Button { menu(.copyImage) } label: { Label("Kart olarak kopyala", systemImage: "photo.on.rectangle") }
-            Button { menu(.saveImage) } label: { Label("Kartı kaydet…", systemImage: "square.and.arrow.down") }
-            Button { menu(.copyText) } label: { Label("Sözü kopyala", systemImage: "doc.on.doc") }
+            Button { menu(.copyImage) } label: { Label(L10n.s("Copy as Card", tr: "Kart olarak kopyala", de: "Als Karte kopieren", fr: "Copier en carte", es: "Copiar como tarjeta", ja: "カードとしてコピー", zh: "复制为卡片"), systemImage: "photo.on.rectangle") }
+            Button { menu(.saveImage) } label: { Label(L10n.s("Save Card…", tr: "Kartı kaydet…", de: "Karte sichern…", fr: "Enregistrer la carte…", es: "Guardar tarjeta…", ja: "カードを保存…", zh: "保存卡片…"), systemImage: "square.and.arrow.down") }
+            Button { menu(.copyText) } label: { Label(L10n.s("Copy Lyric", tr: "Sözü kopyala", de: "Zeile kopieren", fr: "Copier la parole", es: "Copiar letra", ja: "歌詞をコピー", zh: "复制歌词"), systemImage: "doc.on.doc") }
             Divider()
-            Button { menu(.edit) } label: { Label("Sözleri düzenle…", systemImage: "pencil") }
+            Button { menu(.edit) } label: { Label(L10n.s("Edit Lyrics…", tr: "Sözleri düzenle…", de: "Liedtexte bearbeiten…", fr: "Modifier les paroles…", es: "Editar letras…", ja: "歌詞を編集…", zh: "编辑歌词…"), systemImage: "pencil") }
         }
         .animation(.spring(response: 0.55, dampingFraction: 0.82), value: isCurrent)
         .animation(.easeOut(duration: 0.3), value: userScrolling)
@@ -839,9 +839,9 @@ struct LyricsStage: View {
 
                 // Sol üst: kapat / küçült (cam kapsül)
                 HStack(spacing: 2) {
-                    CapsuleIconButton(symbol: "xmark", help: "Kapat (Esc)", action: close)
+                    CapsuleIconButton(symbol: "xmark", help: L10n.s("Close (Esc)", tr: "Kapat (Esc)", de: "Schließen (Esc)", fr: "Fermer (Esc)", es: "Cerrar (Esc)", ja: "閉じる (Esc)", zh: "关闭 (Esc)"), action: close)
                     if let minimize {
-                        CapsuleIconButton(symbol: "minus", help: "Küçült (⌘M)", action: minimize)
+                        CapsuleIconButton(symbol: "minus", help: L10n.s("Minimize (⌘M)", tr: "Küçült (⌘M)", de: "Minimieren (⌘M)", fr: "Réduire (⌘M)", es: "Minimizar (⌘M)", ja: "最小化 (⌘M)", zh: "最小化 (⌘M)"), action: minimize)
                     }
                 }
                 .padding(3)
@@ -862,10 +862,10 @@ struct LyricsStage: View {
                 if showOffset {
                     HStack(spacing: 8) {
                         Image(systemName: "metronome.fill")
-                        Text(media.trackOffset == 0 ? "Bu şarkı: varsayılan zamanlama"
+                        Text(media.trackOffset == 0 ? L10n.s("This song: default timing", tr: "Bu şarkı: varsayılan zamanlama", de: "Dieser Song: Standard-Timing", fr: "Ce titre : synchro par défaut", es: "Esta canción: sincronización predeterminada", ja: "この曲：デフォルトのタイミング", zh: "本歌曲：默认时间")
                              : media.trackOffset > 0
-                             ? String(format: "Bu şarkı: sözler %.1f sn erken", media.trackOffset)
-                             : String(format: "Bu şarkı: sözler %.1f sn geç", -media.trackOffset))
+                             ? String(format: L10n.s("This song: lyrics %.1f s early", tr: "Bu şarkı: sözler %.1f sn erken", de: "Dieser Song: Liedtext %.1f s früher", fr: "Ce titre : paroles %.1f s en avance", es: "Esta canción: letra %.1f s antes", ja: "この曲：歌詞を%.1f秒早く", zh: "本歌曲：歌词提前 %.1f 秒"), media.trackOffset)
+                             : String(format: L10n.s("This song: lyrics %.1f s late", tr: "Bu şarkı: sözler %.1f sn geç", de: "Dieser Song: Liedtext %.1f s später", fr: "Ce titre : paroles %.1f s en retard", es: "Esta canción: letra %.1f s después", ja: "この曲：歌詞を%.1f秒遅く", zh: "本歌曲：歌词延后 %.1f 秒"), -media.trackOffset))
                             .monospacedDigit()
                             .contentTransition(.numericText())
                         Text("[  ]").foregroundStyle(.white.opacity(0.5))
@@ -904,7 +904,7 @@ struct LyricsStage: View {
                 .animation(.spring(response: 0.55, dampingFraction: 0.78), value: media.isPlaying)
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(media.track?.title ?? "Şu an çalan yok")
+                    Text(media.track?.title ?? L10n.s("Nothing playing", tr: "Şu an çalan yok", de: "Keine Wiedergabe", fr: "Aucune lecture en cours", es: "Nada en reproducción", ja: "再生中の曲はありません", zh: "当前没有播放"))
                         .font(.system(size: titleSize, weight: .semibold))
                         .lineLimit(1)
                         .reportFrame { [flight] r in flight?.titleScene = r }
@@ -939,12 +939,12 @@ struct LyricsStage: View {
     /// Apple Music'teki "•••" düğmesi.
     private func moreMenu(size: CGFloat) -> some View {
         Menu {
-            Button("\(media.source?.displayName ?? "Oynatıcı") Uygulamasında Aç") { media.openPlayer() }
+            Button(String(format: L10n.s("Open in %@", tr: "%@ Uygulamasında Aç", de: "In %@ öffnen", fr: "Ouvrir dans %@", es: "Abrir en %@", ja: "%@で開く", zh: "在 %@ 中打开"), media.source?.displayName ?? L10n.s("Player", tr: "Oynatıcı", de: "Player", fr: "Lecteur", es: "Reproductor", ja: "プレーヤー", zh: "播放器"))) { media.openPlayer() }
             Divider()
-            Section("Bu şarkı") {
-                Button("Sözleri 0,1 sn Erken Göster  ]") { media.nudgeTrackOffset(0.1) }
-                Button("Sözleri 0,1 sn Geç Göster  [") { media.nudgeTrackOffset(-0.1) }
-                Button("Bu Şarkının Zamanlamasını Sıfırla") { media.resetTrackOffset() }
+            Section(L10n.s("This Song", tr: "Bu şarkı", de: "Dieser Song", fr: "Ce titre", es: "Esta canción", ja: "この曲", zh: "本歌曲")) {
+                Button(L10n.s("Show Lyrics 0.1 s Earlier  ]", tr: "Sözleri 0,1 sn Erken Göster  ]", de: "Liedtext 0,1 s früher anzeigen  ]", fr: "Paroles 0,1 s plus tôt  ]", es: "Mostrar letra 0,1 s antes  ]", ja: "歌詞を0.1秒早く  ]", zh: "歌词提前 0.1 秒  ]")) { media.nudgeTrackOffset(0.1) }
+                Button(L10n.s("Show Lyrics 0.1 s Later  [", tr: "Sözleri 0,1 sn Geç Göster  [", de: "Liedtext 0,1 s später anzeigen  [", fr: "Paroles 0,1 s plus tard  [", es: "Mostrar letra 0,1 s después  [", ja: "歌詞を0.1秒遅く  [", zh: "歌词延后 0.1 秒  [")) { media.nudgeTrackOffset(-0.1) }
+                Button(L10n.s("Reset Timing for This Song", tr: "Bu Şarkının Zamanlamasını Sıfırla", de: "Timing für diesen Song zurücksetzen", fr: "Réinitialiser la synchro de ce titre", es: "Restablecer sincronización de esta canción", ja: "この曲のタイミングをリセット", zh: "重置本歌曲的时间")) { media.resetTrackOffset() }
                     .disabled(media.trackOffset == 0)
             }
         } label: {
@@ -958,7 +958,7 @@ struct LyricsStage: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Diğer")
+        .help(L10n.s("More", tr: "Diğer", de: "Mehr", fr: "Plus", es: "Más", ja: "その他", zh: "更多"))
     }
 
     private func controlsBox(width: CGFloat) -> some View {
@@ -985,7 +985,7 @@ struct LyricsStage: View {
                     .frame(width: 58, height: 58)
                     .shadow(color: .black.opacity(0.4), radius: 10, y: 4)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(media.track?.title ?? "Şu an çalan yok")
+                    Text(media.track?.title ?? L10n.s("Nothing playing", tr: "Şu an çalan yok", de: "Keine Wiedergabe", fr: "Aucune lecture en cours", es: "Nada en reproducción", ja: "再生中の曲はありません", zh: "当前没有播放"))
                         .font(.system(size: 17, weight: .bold)).lineLimit(1)
                     Text(media.track?.artist ?? "")
                         .font(.system(size: 14, weight: .medium))
@@ -1237,7 +1237,7 @@ final class LyricsWindowController: NSObject, NSWindowDelegate {
             w.center()
             container = nil
         }
-        w.title = "Şarkı Sözleri"
+        w.title = L10n.s("Lyrics", tr: "Şarkı Sözleri", de: "Liedtexte", fr: "Paroles", es: "Letras", ja: "歌詞", zh: "歌词")
         w.isReleasedWhenClosed = false
         w.delegate = self
         return w
@@ -1404,19 +1404,19 @@ final class LyricsWindowController: NSObject, NSWindowDelegate {
             i.target = target
             return i
         }
-        appMenu.addItem(item("Ayarlar…", #selector(openSettingsFromMenu), ",", target: self))
+        appMenu.addItem(item(L10n.s("Settings…", tr: "Ayarlar…", de: "Einstellungen…", fr: "Réglages…", es: "Ajustes…", ja: "設定…", zh: "设置…"), #selector(openSettingsFromMenu), ",", target: self))
         appMenu.addItem(.separator())
-        appMenu.addItem(item("RuneIsland'ı Gizle", #selector(NSApplication.hide(_:)), "h", target: NSApp))
+        appMenu.addItem(item(L10n.s("Hide RuneIsland", tr: "RuneIsland'ı Gizle", de: "RuneIsland ausblenden", fr: "Masquer RuneIsland", es: "Ocultar RuneIsland", ja: "RuneIslandを隠す", zh: "隐藏 RuneIsland"), #selector(NSApplication.hide(_:)), "h", target: NSApp))
         appMenu.addItem(.separator())
         // ⌘Q yalnızca söz ekranını kapatır; ada çalışmaya devam eder.
-        appMenu.addItem(item("Sözleri Kapat", #selector(closeFromMenu), "q", target: self))
+        appMenu.addItem(item(L10n.s("Close Lyrics", tr: "Sözleri Kapat", de: "Liedtexte schließen", fr: "Fermer les paroles", es: "Cerrar letras", ja: "歌詞を閉じる", zh: "关闭歌词"), #selector(closeFromMenu), "q", target: self))
         appItem.submenu = appMenu
         main.addItem(appItem)
 
         let winItem = NSMenuItem()
-        let winMenu = NSMenu(title: "Pencere")
-        winMenu.addItem(item("Küçült", #selector(minimize), "m", target: self))
-        winMenu.addItem(item("Kapat", #selector(closeFromMenu), "w", target: self))
+        let winMenu = NSMenu(title: L10n.s("Window", tr: "Pencere", de: "Fenster", fr: "Fenêtre", es: "Ventana", ja: "ウインドウ", zh: "窗口"))
+        winMenu.addItem(item(L10n.s("Minimize", tr: "Küçült", de: "Minimieren", fr: "Réduire", es: "Minimizar", ja: "しまう", zh: "最小化"), #selector(minimize), "m", target: self))
+        winMenu.addItem(item(L10n.s("Close", tr: "Kapat", de: "Schließen", fr: "Fermer", es: "Cerrar", ja: "閉じる", zh: "关闭"), #selector(closeFromMenu), "w", target: self))
         winItem.submenu = winMenu
         main.addItem(winItem)
         NSApp.windowsMenu = winMenu
@@ -1548,16 +1548,16 @@ struct LyricsIslandPanel: View {
                     .background(Circle().fill(.white.opacity(0.12)))
             }
             .buttonStyle(PressScaleStyle())
-            .help("Sözleri büyük göster")
+            .help(L10n.s("Show lyrics larger", tr: "Sözleri büyük göster", de: "Liedtexte groß anzeigen", fr: "Afficher les paroles en grand", es: "Mostrar letras en grande", ja: "歌詞を大きく表示", zh: "放大显示歌词"))
         }
     }
 
     private var statusText: String {
         switch lyrics.state {
-        case .loading: return "Sözler aranıyor…"
-        case .plain: return "Zamanlı söz yok — büyük görünümde oku"
-        case .notFound: return "Bu şarkı için söz bulunamadı"
-        default: return media.hasTrack ? "Sözler hazırlanıyor" : "Şu an çalan yok"
+        case .loading: return L10n.s("Searching lyrics…", tr: "Sözler aranıyor…", de: "Liedtexte werden gesucht…", fr: "Recherche des paroles…", es: "Buscando letras…", ja: "歌詞を検索中…", zh: "正在搜索歌词…")
+        case .plain: return L10n.s("No timed lyrics — read in large view", tr: "Zamanlı söz yok — büyük görünümde oku", de: "Keine zeitgesteuerten Liedtexte — in Großansicht lesen", fr: "Pas de paroles synchronisées — lire en grand", es: "Sin letra sincronizada — leer en vista grande", ja: "同期歌詞なし — 大きな表示で読む", zh: "无同步歌词 — 请在大视图中阅读")
+        case .notFound: return L10n.s("No lyrics found for this song", tr: "Bu şarkı için söz bulunamadı", de: "Keine Liedtexte für diesen Song gefunden", fr: "Aucune parole trouvée pour ce titre", es: "No se encontró la letra de esta canción", ja: "この曲の歌詞が見つかりません", zh: "未找到这首歌的歌词")
+        default: return media.hasTrack ? L10n.s("Preparing lyrics", tr: "Sözler hazırlanıyor", de: "Liedtexte werden vorbereitet", fr: "Préparation des paroles", es: "Preparando letras", ja: "歌詞を準備中", zh: "正在准备歌词") : L10n.s("Nothing playing", tr: "Şu an çalan yok", de: "Keine Wiedergabe", fr: "Aucune lecture en cours", es: "Nada en reproducción", ja: "再生中の曲はありません", zh: "当前没有播放")
         }
     }
 

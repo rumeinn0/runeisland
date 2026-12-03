@@ -65,8 +65,8 @@ final class L10n: ObservableObject {
     }
 
     private init() {
-        let raw = UserDefaults.standard.string(forKey: "appLanguage") ?? AppLanguage.system.rawValue
-        self.language = AppLanguage(rawValue: raw) ?? .system
+        let raw = UserDefaults.standard.string(forKey: "appLanguage") ?? AppLanguage.en.rawValue
+        self.language = AppLanguage(rawValue: raw) ?? .en
     }
 
     static var current: AppLanguage { shared.language.resolved }
@@ -76,6 +76,20 @@ final class L10n: ObservableObject {
         let lang = current
         if let s = key.table[lang] { return s }
         return key.table[.en] ?? ""
+    }
+
+    /// Satır içi çeviri: ortak bir anahtarı olmayan tekil metinler için. İngilizce zorunlu, diğerleri yoksa İngilizceye düşer.
+    static func s(_ en: String, tr: String? = nil, de: String? = nil, fr: String? = nil,
+                  es: String? = nil, ja: String? = nil, zh: String? = nil) -> String {
+        switch current {
+        case .tr: return tr ?? en
+        case .de: return de ?? en
+        case .fr: return fr ?? en
+        case .es: return es ?? en
+        case .ja: return ja ?? en
+        case .zh: return zh ?? en
+        default: return en
+        }
     }
 
     static func f(_ key: LKey, _ args: CVarArg...) -> String {

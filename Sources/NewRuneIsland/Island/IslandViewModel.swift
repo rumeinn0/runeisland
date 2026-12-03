@@ -604,16 +604,18 @@ final class IslandViewModel: ObservableObject {
                                             left: 82, right: 72, caseLevel: 46)
             present(.airpods, for: 4.2)
         case .event:
-            reminderEvent = calendar.nextEvent ?? UpcomingEvent(id: "demo", title: "Haftalık toplantı",
+            reminderEvent = calendar.nextEvent ?? UpcomingEvent(id: "demo", title: L10n.s("Weekly sync", tr: "Haftalık toplantı", de: "Wöchentliches Meeting", fr: "Réunion hebdomadaire", es: "Reunión semanal", ja: "週次ミーティング", zh: "每周例会"),
                                                                 start: Date().addingTimeInterval(300),
                                                                 end: Date().addingTimeInterval(3900))
             present(.event, for: 6)
         case .notification:
             currentNotification = NotificationWatcher.makeNotification(
-                from: ["Mesajlar", "Merhaba 👋", "Bildirimler adada böyle, gönderen uygulamanın simgesiyle görünecek."])
+                from: [L10n.s("Messages", tr: "Mesajlar", de: "Nachrichten", fr: "Messages", es: "Mensajes", ja: "メッセージ", zh: "信息"),
+                       L10n.s("Hello 👋", tr: "Merhaba 👋", de: "Hallo 👋", fr: "Bonjour 👋", es: "Hola 👋", ja: "こんにちは 👋", zh: "你好 👋"),
+                       L10n.s("Notifications appear in the island like this, with the sending app’s icon.", tr: "Bildirimler adada böyle, gönderen uygulamanın simgesiyle görünecek.", de: "So erscheinen Mitteilungen in der Insel, mit dem Symbol der absendenden App.", fr: "Voici comment les notifications s’affichent dans l’île, avec l’icône de l’app.", es: "Así se ven las notificaciones en la isla, con el icono de la app emisora.", ja: "通知はこのように送信元アプリのアイコン付きで表示されます。", zh: "通知会像这样显示，并带有发送应用的图标。")])
             present(.notification, for: settings.notificationDuration)
         case .upcoming:
-            demoUpcoming = calendar.soonEvent ?? UpcomingEvent(id: "demo", title: "Tasarım toplantısı",
+            demoUpcoming = calendar.soonEvent ?? UpcomingEvent(id: "demo", title: L10n.s("Design review", tr: "Tasarım toplantısı", de: "Design-Review", fr: "Revue de design", es: "Revisión de diseño", ja: "デザインレビュー", zh: "设计评审"),
                                                                start: Date().addingTimeInterval(8 * 60 + 30),
                                                                end: Date().addingTimeInterval(3900), color: .systemPurple)
             present(.upcoming, for: 5)
@@ -630,6 +632,6 @@ final class IslandViewModel: ObservableObject {
 
     func demoNotificationForSnapshot() {
         currentNotification = NotificationWatcher.makeNotification(
-            from: ["Ece", "Akşam maça geliyor musun? Saat 8'de başlıyor ⚽️"], description: "Mesajlar, Ece, Akşam maça")
+            from: ["Ece", L10n.s("Coming to the game tonight? It starts at 8 ⚽️", tr: "Akşam maça geliyor musun? Saat 8'de başlıyor ⚽️", de: "Kommst du heute Abend zum Spiel? Es beginnt um 8 ⚽️", fr: "Tu viens au match ce soir ? Ça commence à 20 h ⚽️", es: "¿Vienes al partido esta noche? Empieza a las 8 ⚽️", ja: "今夜の試合、来る？8時開始だよ ⚽️", zh: "今晚来看比赛吗？8点开始 ⚽️")], description: "Messages, Ece, Match")
     }
 }

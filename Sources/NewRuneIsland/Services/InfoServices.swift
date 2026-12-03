@@ -276,7 +276,7 @@ final class BluetoothMonitor: NSObject, ObservableObject {
     }
 
     private func emit(_ device: IOBluetoothDevice, connected: Bool) {
-        var e = BluetoothEvent(name: device.name ?? "Bluetooth Aygıtı", symbol: Self.symbol(for: device),
+        var e = BluetoothEvent(name: device.name ?? L10n.s("Bluetooth Device", tr: "Bluetooth Aygıtı", de: "Bluetooth-Gerät", fr: "Appareil Bluetooth", es: "Dispositivo Bluetooth", ja: "Bluetoothデバイス", zh: "蓝牙设备"), symbol: Self.symbol(for: device),
                                battery: connected ? Self.battery(of: device) : nil, connected: connected)
         if connected {
             e.left = Self.level(device, "batteryPercentLeft")

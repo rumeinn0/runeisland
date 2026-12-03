@@ -113,7 +113,7 @@ struct CompactFocusView: View {
                 .symbolEffect(.bounce, value: on)
                 .shadow(color: purple.opacity(on ? 0.7 : 0), radius: 6)
             Spacer(minLength: model.baseSize.width)
-            Text(on ? "Açık" : "Kapalı")
+            Text(on ? L10n.t(.on) : L10n.t(.off))
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(on ? purple : .white.opacity(0.6))
                 .lineLimit(1)
@@ -122,7 +122,7 @@ struct CompactFocusView: View {
         }
         .padding(.horizontal, model.contentInset(for: .dnd))
         .frame(height: model.baseSize.height)
-        .help("Rahatsız Etme")
+        .help(L10n.t(.dndTitle))
         .onAppear {
             shown = !focus.isFocused
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
@@ -163,7 +163,7 @@ struct CompactBluetoothView: View {
                 }
                 .foregroundStyle(b <= 20 ? .red : Color(red: 0.2, green: 0.85, blue: 0.4))
             } else {
-                Text("Bağlandı")
+                Text(L10n.t(.connected))
                     .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
                     .fixedSize()
@@ -189,7 +189,7 @@ struct AirPodsBannerView: View {
                 .font(.system(size: 22, weight: .medium))
                 .foregroundStyle(.white)
                 .frame(width: 34, height: 34)
-        }, title: e?.name ?? "AirPods", subtitle: "Bağlandı", trailing: {
+        }, title: e?.name ?? "AirPods", subtitle: L10n.t(.connected), trailing: {
             HStack(spacing: 10) {
                 if let l = e?.left { BatteryRing(level: l, symbol: "l.circle", delay: 0.05) }
                 if let r = e?.right { BatteryRing(level: r, symbol: "r.circle", delay: 0.15) }
@@ -288,9 +288,9 @@ struct EventBannerView: View {
 
     static func weekday(_ d: Date) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "tr_TR")
+        f.locale = L10n.locale
         f.dateFormat = "EEE"
-        return f.string(from: d).uppercased(with: Locale(identifier: "tr_TR"))
+        return f.string(from: d).uppercased(with: L10n.locale)
     }
 }
 
@@ -326,15 +326,16 @@ struct TimerDoneBannerView: View {
     }
 
     private var bannerTitle: String {
-        guard model.timer.pomodoro else { return "Süre doldu" }
-        return model.timer.phase == .rest ? "Mola zamanı" : "Odaklanma zamanı"
+        guard model.timer.pomodoro else { return L10n.s("Time’s up", tr: "Süre doldu", de: "Zeit abgelaufen", fr: "Temps écoulé", es: "Tiempo agotado", ja: "時間になりました", zh: "时间到") }
+        return model.timer.phase == .rest ? L10n.s("Break time", tr: "Mola zamanı", de: "Pausenzeit", fr: "C’est l’heure de la pause", es: "Hora del descanso", ja: "休憩の時間", zh: "休息时间") : L10n.s("Focus time", tr: "Odaklanma zamanı", de: "Fokuszeit", fr: "Temps de concentration", es: "Hora de concentrarse", ja: "集中の時間", zh: "专注时间")
     }
 
     private var bannerSubtitle: String {
-        guard model.timer.pomodoro else { return "Zamanlayıcı tamamlandı" }
+        guard model.timer.pomodoro else { return L10n.s("Timer finished", tr: "Zamanlayıcı tamamlandı", de: "Timer abgelaufen", fr: "Minuteur terminé", es: "Temporizador finalizado", ja: "タイマー終了", zh: "计时结束") }
         let mins = Int(model.timer.duration / 60)
-        return model.timer.phase == .rest ? "\(model.timer.round). tur bitti · \(mins) dk mola"
-                                          : "\(model.timer.round + 1). tur · \(mins) dk odak"
+        return model.timer.phase == .rest
+            ? String(format: L10n.s("Round %d done · %d min break", tr: "%d. tur bitti · %d dk mola", de: "Runde %d fertig · %d Min. Pause", fr: "Tour %d terminé · pause de %d min", es: "Ronda %d terminada · descanso de %d min", ja: "%d回目終了 · %d分休憩", zh: "第 %d 轮完成 · 休息 %d 分钟"), model.timer.round, mins)
+            : String(format: L10n.s("Round %d · %d min focus", tr: "%d. tur · %d dk odak", de: "Runde %d · %d Min. Fokus", fr: "Tour %d · %d min de concentration", es: "Ronda %d · %d min de enfoque", ja: "%d回目 · %d分集中", zh: "第 %d 轮 · 专注 %d 分钟"), model.timer.round + 1, mins)
     }
 }
 
@@ -351,7 +352,7 @@ struct ClockPanel: View {
             HStack(spacing: 2) {
                 ForEach(ClockMode.allCases, id: \.self) { mode in
                     let selected = model.clockMode == mode
-                    Text(mode == .stopwatch ? "Kronometre" : "Zamanlayıcı")
+                    Text(mode == .stopwatch ? L10n.t(.stopwatchTab) : L10n.t(.timerTab))
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(selected ? .white : .white.opacity(0.45))
                         .padding(.horizontal, 10).padding(.vertical, 3)
@@ -408,7 +409,7 @@ struct TimerPanel: View {
                     .foregroundStyle(timer.phase == .focus ? orange : Color(red: 0.2, green: 0.85, blue: 0.4))
                     PomodoroDots(round: timer.round, focusing: timer.phase == .focus, tint: orange)
                 } else if timer.isActive {
-                    Text(timer.isRunning ? "Geri sayım sürüyor" : "Duraklatıldı")
+                    Text(timer.isRunning ? L10n.s("Counting down", tr: "Geri sayım sürüyor", de: "Countdown läuft", fr: "Compte à rebours", es: "Cuenta atrás", ja: "カウントダウン中", zh: "倒计时中") : L10n.s("Paused", tr: "Duraklatıldı", de: "Pausiert", fr: "En pause", es: "En pausa", ja: "一時停止中", zh: "已暂停"))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.white.opacity(0.5))
                 } else {
@@ -439,11 +440,11 @@ struct TimerPanel: View {
                 }
             }
             Spacer(minLength: 0)
-            ClockButton(title: timer.isActive ? "İptal" : "Sıfırla", fg: .white, bg: Color(white: 0.2),
+            ClockButton(title: timer.isActive ? L10n.t(.cancel) : L10n.t(.resetBtn), fg: .white, bg: Color(white: 0.2),
                         enabled: timer.isActive) {
                 withAnimation(.islandSnappy) { timer.pomodoro ? timer.stopPomodoro() : timer.cancel() }
             }
-            ClockButton(title: timer.isRunning ? "Duraklat" : (timer.isActive ? "Sürdür" : "Başlat"),
+            ClockButton(title: timer.isRunning ? L10n.t(.pause) : (timer.isActive ? L10n.t(.resume) : L10n.t(.start)),
                         fg: timer.isRunning ? orange : Color(red: 0.2, green: 0.85, blue: 0.4),
                         bg: timer.isRunning ? Color(red: 0.33, green: 0.2, blue: 0.02) : Color(red: 0.06, green: 0.26, blue: 0.11),
                         enabled: true) {
@@ -507,7 +508,7 @@ final class ShortcutsModel: ObservableObject {
 
     func add() {
         let panel = NSOpenPanel()
-        panel.title = "Kısayol ekle"
+        panel.title = L10n.s("Add Shortcut", tr: "Kısayol ekle", de: "Kurzbefehl hinzufügen", fr: "Ajouter un raccourci", es: "Añadir atajo", ja: "ショートカットを追加", zh: "添加快捷方式")
         panel.allowedContentTypes = [.application]
         panel.allowsMultipleSelection = true
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
@@ -533,8 +534,8 @@ struct ShortcutsPanel: View {
                         model.collapse()
                     }
                     .contextMenu {
-                        Button("Finder'da Göster") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
-                        Button("Kısayollardan Kaldır") { withAnimation(.islandSnappy) { shortcuts.remove(url) } }
+                        Button(L10n.s("Show in Finder", tr: "Finder'da Göster", de: "Im Finder anzeigen", fr: "Afficher dans le Finder", es: "Mostrar en el Finder", ja: "Finderで表示", zh: "在访达中显示")) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                        Button(L10n.s("Remove from Shortcuts", tr: "Kısayollardan Kaldır", de: "Aus Kurzbefehlen entfernen", fr: "Retirer des raccourcis", es: "Quitar de atajos", ja: "ショートカットから削除", zh: "从快捷方式中移除")) { withAnimation(.islandSnappy) { shortcuts.remove(url) } }
                     }
                 }
                 if shortcuts.apps.count < 10 {
@@ -545,7 +546,7 @@ struct ShortcutsPanel: View {
                                 .frame(width: 38, height: 38)
                                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
                                     .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
-                            Text("Ekle").font(.system(size: 10, weight: .medium))
+                            Text(L10n.s("Add", tr: "Ekle", de: "Hinzufügen", fr: "Ajouter", es: "Añadir", ja: "追加", zh: "添加")).font(.system(size: 10, weight: .medium))
                         }
                         .foregroundStyle(.white.opacity(0.55))
                         .frame(maxWidth: .infinity)
@@ -609,9 +610,9 @@ struct ShelfPanel: View {
                     Image(systemName: "tray.and.arrow.down.fill")
                         .font(.system(size: 26, weight: .semibold))
                         .symbolEffect(.bounce, value: model.isDropTargeted)
-                    Text("Dosyaları adaya sürükleyip bırak")
+                    Text(L10n.s("Drag and drop files onto the island", tr: "Dosyaları adaya sürükleyip bırak", de: "Ziehe Dateien auf die Insel", fr: "Glissez des fichiers sur l’île", es: "Arrastra archivos a la isla", ja: "ファイルをアイランドにドラッグ＆ドロップ", zh: "将文件拖放到灵动岛"))
                         .font(.system(size: 13, weight: .semibold))
-                    Text("Sonra buradan istediğin yere sürükle ya da AirDrop ile gönder")
+                    Text(L10n.s("Then drag them anywhere from here or send via AirDrop", tr: "Sonra buradan istediğin yere sürükle ya da AirDrop ile gönder", de: "Ziehe sie dann von hier überallhin oder sende sie per AirDrop", fr: "Faites-les ensuite glisser où vous voulez ou envoyez-les via AirDrop", es: "Luego arrástralos a cualquier sitio o envíalos con AirDrop", ja: "あとでここから好きな場所へドラッグするか、AirDropで送信", zh: "之后可从这里拖到任意位置，或通过隔空投送发送"))
                         .font(.system(size: 11))
                         .foregroundStyle(.white.opacity(0.45))
                 }
@@ -633,7 +634,7 @@ struct ShelfPanel: View {
                         .padding(.vertical, 2)
                     }
                     HStack(spacing: 8) {
-                        Text("\(shelf.items.count) öğe")
+                        Text(String(format: L10n.s("%d items", tr: "%d öğe", de: "%d Objekte", fr: "%d éléments", es: "%d elementos", ja: "%d個の項目", zh: "%d 个项目"), shelf.items.count))
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.45))
                         Spacer()
@@ -739,11 +740,11 @@ struct ShelfTile: View {
         .onDrag { NSItemProvider(contentsOf: item.url) ?? NSItemProvider() }
         .onTapGesture(count: 2) { shelf.open(item) }
         .contextMenu {
-            Button("Aç") { shelf.open(item) }
-            Button("Finder'da Göster") { shelf.reveal(item) }
-            Button("AirDrop ile Gönder") { shelf.airDrop(item) }
+            Button(L10n.t(.openFile)) { shelf.open(item) }
+            Button(L10n.s("Show in Finder", tr: "Finder'da Göster", de: "Im Finder anzeigen", fr: "Afficher dans le Finder", es: "Mostrar en el Finder", ja: "Finderで表示", zh: "在访达中显示")) { shelf.reveal(item) }
+            Button(L10n.s("Send via AirDrop", tr: "AirDrop ile Gönder", de: "Per AirDrop senden", fr: "Envoyer via AirDrop", es: "Enviar con AirDrop", ja: "AirDropで送信", zh: "通过隔空投送发送")) { shelf.airDrop(item) }
             Divider()
-            Button("Raftan Kaldır") { shelf.remove(item) }
+            Button(L10n.s("Remove from Shelf", tr: "Raftan Kaldır", de: "Aus Ablage entfernen", fr: "Retirer de l’étagère", es: "Quitar del estante", ja: "シェルフから削除", zh: "从文件架移除")) { shelf.remove(item) }
         }
         .help(item.name)
     }
@@ -788,7 +789,7 @@ struct ScreenshotBannerView: View {
         let shot = model.lastCapture
         BannerLayout(model: model, presentation: .screenshot, leading: {
             thumbnail(shot)
-        }, title: shot?.isVideo == true ? "Ekran kaydı" : "Ekran görüntüsü", subtitle: subtitle(shot), trailing: {
+        }, title: shot?.isVideo == true ? L10n.s("Screen Recording", tr: "Ekran kaydı", de: "Bildschirmaufnahme", fr: "Enregistrement d’écran", es: "Grabación de pantalla", ja: "画面収録", zh: "屏幕录制") : L10n.t(.screenshotSaved), subtitle: subtitle(shot), trailing: {
             HStack(spacing: 7) {
                 if shot?.fromClipboard == true {
                     // Zaten panoda: kopyalamak yerine Masaüstü'ne kaydet.
@@ -834,13 +835,13 @@ struct ScreenshotBannerView: View {
             guard let u = shot?.url else { return NSItemProvider() }
             return NSItemProvider(contentsOf: u) ?? NSItemProvider()
         }
-        .help("Sürükleyip istediğin yere bırak")
+        .help(L10n.s("Drag and drop anywhere", tr: "Sürükleyip istediğin yere bırak", de: "Ziehen und überall ablegen", fr: "Glissez-déposez où vous voulez", es: "Arrastra y suelta donde quieras", ja: "好きな場所にドラッグ＆ドロップ", zh: "拖放到任意位置"))
     }
 
     private func subtitle(_ shot: CapturedShot?) -> String {
         guard let shot else { return "" }
         if shot.fromClipboard {
-            return "Panoya kopyalandı · \(Int(shot.pixelSize.width))×\(Int(shot.pixelSize.height))"
+            return String(format: L10n.s("Copied to clipboard · %d×%d", tr: "Panoya kopyalandı · %d×%d", de: "In Zwischenablage kopiert · %d×%d", fr: "Copié dans le presse-papiers · %d×%d", es: "Copiado al portapapeles · %d×%d", ja: "クリップボードにコピー · %d×%d", zh: "已拷贝到剪贴板 · %d×%d"), Int(shot.pixelSize.width), Int(shot.pixelSize.height))
         }
         let folder = FileManager.default.displayName(atPath: shot.url.deletingLastPathComponent().path)
         if shot.pixelSize.width > 0 {

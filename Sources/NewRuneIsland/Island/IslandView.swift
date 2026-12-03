@@ -50,16 +50,16 @@ struct IslandRootView: View {
         .onTapGesture { model.handleTap() }
         .shelfDropTarget(model)
         .contextMenu {
-            Button("Ayarlar…") { model.openSettings?() }
+            Button(L10n.t(.settingsEllipsis)) { model.openSettings?() }
             Picker("Stil", selection: $settings.style) {
                 ForEach(IslandStyle.allCases) { Text($0.title).tag($0) }
             }
             Divider()
-            Button(model.stopwatch.isRunning ? "Kronometreyi Durdur" : "Kronometreyi Başlat") {
+            Button(model.stopwatch.isRunning ? L10n.t(.stopStopwatch) : L10n.t(.startStopwatch)) {
                 model.stopwatch.toggle()
             }
             Divider()
-            Button("RuneIsland'dan Çık") { NSApp.terminate(nil) }
+            Button(L10n.t(.quitApp)) { NSApp.terminate(nil) }
         }
         .animation(anim, value: p)
         .animation(anim, value: settings.style)
@@ -215,7 +215,7 @@ struct CompactRecordingView: View {
                     .shadow(color: .red.opacity(0.8), radius: blink ? 5 : 1)
                     .opacity(blink ? 1 : 0.45)
                     .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: blink)
-                Text("Kayıt")
+                Text(L10n.t(.recordingActive))
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.9))
                     .lineLimit(1)
@@ -297,7 +297,7 @@ struct ChargingView: View {
                 Image(systemName: "bolt.fill")
                     .foregroundStyle(green)
                     .symbolEffect(.pulse, options: .repeating)
-                Text("Şarj")
+                Text(L10n.s("Charging", tr: "Şarj", de: "Laden", fr: "Charge", es: "Carga", ja: "充電", zh: "充电"))
                     .foregroundStyle(.white.opacity(0.9))
                     .lineLimit(1)
                     .fixedSize()
@@ -345,7 +345,7 @@ struct NotificationBannerView: View {
                             .foregroundStyle(.white)
                             .lineLimit(1)
                         Spacer(minLength: 6)
-                        Text("şimdi")
+                        Text(L10n.t(.now).lowercased(with: L10n.locale))
                             .font(.system(size: 11.5))
                             .foregroundStyle(.white.opacity(0.45))
                             .fixedSize()

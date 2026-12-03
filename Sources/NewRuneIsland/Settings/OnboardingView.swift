@@ -26,7 +26,7 @@ final class OnboardingWindowController {
                              backing: .buffered, defer: false)
             w.titlebarAppearsTransparent = true
             w.titleVisibility = .hidden
-            w.title = "RuneIsland Kurulumu"
+            w.title = L10n.t(.onboardingWindowTitle)
             w.isReleasedWhenClosed = false
             w.collectionBehavior = [.fullScreenNone]
 
@@ -60,17 +60,17 @@ private enum OnboardingStep: Int, CaseIterable {
 
     var title: String {
         switch self {
-        case .welcome: return "RuneIsland'a Hoş Geldin"
-        case .setup: return "Görünüm ve Davranış"
-        case .permissions: return "İzinler ve Otomasyon"
+        case .welcome: return L10n.t(.onboardWelcomeTitle)
+        case .setup: return L10n.t(.onboardSetupTitle)
+        case .permissions: return L10n.t(.onboardPermTitle)
         }
     }
 
     var subtitle: String {
         switch self {
-        case .welcome: return "MacBook çentiğini ve ekranının üstünü canlı, akıllı bir adaya dönüştür."
-        case .setup: return "Adanın stilini seç ve temel davranışları kendine göre ayarla."
-        case .permissions: return "Özelliklerin sorunsuz çalışması için gerekli izinleri buradan verebilirsin."
+        case .welcome: return L10n.t(.onboardWelcomeSub)
+        case .setup: return L10n.t(.onboardSetupSub)
+        case .permissions: return L10n.t(.onboardPermSub)
         }
     }
 }
@@ -164,22 +164,22 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 18) {
             IslandPreviewCard(settings: settings)
 
-            SettingsSection(header: "Neler Sunar?") {
+            SettingsSection(header: L10n.t(.whatItOffersHeader)) {
                 featureRow(symbol: "music.note", color: .pink,
-                           title: "Müzik ve Canlı Sözler",
-                           subtitle: "Spotify ve Apple Müzik kontrolü, ses spektrumu ve senkronize şarkı sözleri")
+                           title: L10n.t(.featMusicTitle),
+                           subtitle: L10n.t(.featMusicSub))
                 RowDivider()
                 featureRow(symbol: "bell.badge.fill", color: .red,
-                           title: "Akıllı Sistem Afişleri",
-                           subtitle: "Ses, parlaklık, AirPods, şarj, bildirim ve yaklaşan toplantı uyarıları")
+                           title: L10n.t(.featBannersTitle),
+                           subtitle: L10n.t(.featBannersSub))
                 RowDivider()
                 featureRow(symbol: "square.grid.2x2.fill", color: .iosBlue,
-                           title: "Genişleyen Ada",
-                           subtitle: "Bugün paneli, dosya rafı, pano geçmişi, kronometre ve hızlı kısayollar")
+                           title: L10n.t(.featExpandedTitle),
+                           subtitle: L10n.t(.featExpandedSub))
                 RowDivider()
                 featureRow(symbol: "lock.fill", color: .indigo,
-                           title: "Kilit Ekranı Aracı",
-                           subtitle: "Kilit ekranında canlı medya, hava durumu ve takvim görünümü")
+                           title: L10n.t(.featLockTitle),
+                           subtitle: L10n.t(.featLockSub))
             }
         }
     }
@@ -188,7 +188,7 @@ struct OnboardingView: View {
 
     private var setupStep: some View {
         VStack(alignment: .leading, spacing: 18) {
-            SettingsSection(header: "Ada Stili") {
+            SettingsSection(header: L10n.t(.islandStyleHeader)) {
                 HStack(spacing: 14) {
                     ForEach(IslandStyle.allCases) { st in
                         StyleOption(style: st, selected: settings.style == st)
@@ -198,16 +198,16 @@ struct OnboardingView: View {
                 .padding(14)
             }
 
-            SettingsSection(header: "Temel Ayarlar",
-                            footer: "Ayarlara daha sonra adadaki ⚙︎ düğmesinden veya adaya sağ tıklayarak ulaşabilirsin.") {
-                ToggleRow(symbol: "power", color: .gray, title: "Girişte Başlat",
-                          subtitle: "Mac açıldığında otomatik başlar", isOn: $settings.launchAtLogin)
+            SettingsSection(header: L10n.t(.basicSettingsHeader),
+                            footer: L10n.t(.basicSettingsFooter)) {
+                ToggleRow(symbol: "power", color: .gray, title: L10n.t(.launchAtLoginTitle),
+                          subtitle: L10n.t(.launchAtLoginSub), isOn: $settings.launchAtLogin)
                 RowDivider()
-                ToggleRow(symbol: "cursorarrow.motionlines", color: .indigo, title: "Üzerine Gelince Genişlet",
-                          subtitle: "Kapalıyken tıklayarak açılır", isOn: $settings.hoverToExpand)
+                ToggleRow(symbol: "cursorarrow.motionlines", color: .indigo, title: L10n.t(.hoverToExpandTitle),
+                          subtitle: L10n.t(.hoverToExpandSubtitle), isOn: $settings.hoverToExpand)
                 RowDivider()
-                ToggleRow(symbol: "lock.fill", color: .iosBlue, title: "Kilit Ekranı Aracı",
-                          subtitle: "Kilit ekranında medyayı göster", isOn: $settings.lockScreenWidget)
+                ToggleRow(symbol: "lock.fill", color: .iosBlue, title: L10n.t(.featLockTitle),
+                          subtitle: L10n.s("Show media on the lock screen", tr: "Kilit ekranında medyayı göster", de: "Medien auf dem Sperrbildschirm anzeigen", fr: "Afficher les médias sur l’écran verrouillé", es: "Mostrar multimedia en la pantalla de bloqueo", ja: "ロック画面にメディアを表示", zh: "在锁屏上显示媒体"), isOn: $settings.lockScreenWidget)
             }
         }
     }
@@ -217,12 +217,12 @@ struct OnboardingView: View {
     private var permissionsStep: some View {
         let _ = refreshTick
         return VStack(alignment: .leading, spacing: 18) {
-            SettingsSection(header: "Temel İzinler",
-                            footer: "Otomasyon izni Spotify ve Apple Müzik kontrolü için, Erişilebilirlik izni ise bildirimleri adada göstermek için kullanılır.") {
+            SettingsSection(header: L10n.t(.essentialPermsHeader),
+                            footer: L10n.t(.essentialPermsFooter)) {
                 SettingsRow(symbol: "music.note.list", color: .iosBlue,
-                            title: "Otomasyon (Spotify & Müzik)",
-                            subtitle: "Medya kontrolü için Sistem Ayarları › Otomasyon") {
-                    Button("Ayarları Aç") {
+                            title: L10n.t(.automationTitle),
+                            subtitle: L10n.t(.automationSub)) {
+                    Button(L10n.t(.openSettings)) {
                         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") {
                             NSWorkspace.shared.open(url)
                         }
@@ -233,24 +233,24 @@ struct OnboardingView: View {
                 RowDivider()
                 SettingsRow(symbol: watcher.isTrusted ? "checkmark.shield.fill" : "accessibility",
                             color: watcher.isTrusted ? .iosGreen : .orange,
-                            title: "Erişilebilirlik",
-                            subtitle: watcher.isTrusted ? "İzin verildi" : "Bildirimleri adada göstermek için") {
+                            title: L10n.t(.accessibilityTitle),
+                            subtitle: watcher.isTrusted ? L10n.t(.permissionGranted) : L10n.s("To show notifications in the island", tr: "Bildirimleri adada göstermek için", de: "Um Mitteilungen in der Insel anzuzeigen", fr: "Pour afficher les notifications dans l’île", es: "Para mostrar notificaciones en la isla", ja: "通知をアイランドに表示するため", zh: "用于在灵动岛中显示通知")) {
                     if !watcher.isTrusted {
-                        Button("İzin Ver") { watcher.requestPermission() }
+                        Button(L10n.t(.grantPermission)) { watcher.requestPermission() }
                             .buttonStyle(.borderedProminent)
                             .controlSize(.small)
                     }
                 }
             }
 
-            SettingsSection(header: "İsteğe Bağlı İzinler",
-                            footer: "Tüm izinler yalnızca cihazında işlenir; hiçbir veri dışarı gönderilmez. Daha sonra Ayarlar'dan da açabilirsin.") {
+            SettingsSection(header: L10n.t(.optionalPermsHeader),
+                            footer: L10n.t(.optionalPermsFooter)) {
                 SettingsRow(symbol: FocusMonitor.hasFileAccess ? "checkmark.shield.fill" : "moon.fill",
                             color: FocusMonitor.hasFileAccess ? .iosGreen : .indigo,
-                            title: "Tam Disk Erişimi",
-                            subtitle: FocusMonitor.hasFileAccess ? "İzin verildi" : "Rahatsız Etme durumunu algılamak için") {
+                            title: L10n.t(.fullDiskTitle),
+                            subtitle: FocusMonitor.hasFileAccess ? L10n.t(.permissionGranted) : L10n.t(.fullDiskSub)) {
                     if !FocusMonitor.hasFileAccess {
-                        Button("Ayarları Aç") {
+                        Button(L10n.t(.openSettings)) {
                             if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
                                 NSWorkspace.shared.open(url)
                             }
@@ -261,20 +261,20 @@ struct OnboardingView: View {
                 RowDivider()
                 SettingsRow(symbol: calendar.authorized ? "checkmark.shield.fill" : "calendar",
                             color: calendar.authorized ? .iosGreen : .red,
-                            title: "Takvim Erişimi",
-                            subtitle: calendar.authorized ? "İzin verildi" : "Sıradaki toplantıları göstermek için") {
+                            title: L10n.s("Calendar Access", tr: "Takvim Erişimi", de: "Kalenderzugriff", fr: "Accès au calendrier", es: "Acceso al calendario", ja: "カレンダーへのアクセス", zh: "日历访问"),
+                            subtitle: calendar.authorized ? L10n.t(.permissionGranted) : L10n.t(.calendarSub)) {
                     if !calendar.authorized {
-                        Button("İzin Ver") { calendar.requestAccess() }
+                        Button(L10n.t(.grantPermission)) { calendar.requestAccess() }
                             .controlSize(.small)
                     }
                 }
                 RowDivider()
                 SettingsRow(symbol: weather.isAuthorized ? "checkmark.shield.fill" : "location.fill",
                             color: weather.isAuthorized ? .iosGreen : .teal,
-                            title: "Konum Erişimi",
-                            subtitle: weather.isAuthorized ? "İzin verildi" : "Hava durumunu göstermek için") {
+                            title: L10n.s("Location Access", tr: "Konum Erişimi", de: "Standortzugriff", fr: "Accès à la position", es: "Acceso a la ubicación", ja: "位置情報へのアクセス", zh: "位置访问"),
+                            subtitle: weather.isAuthorized ? L10n.t(.permissionGranted) : L10n.t(.locationSub)) {
                     if !weather.isAuthorized {
-                        Button("İzin Ver") { weather.requestAccess() }
+                        Button(L10n.t(.grantPermission)) { weather.requestAccess() }
                             .controlSize(.small)
                     }
                 }
@@ -302,7 +302,7 @@ struct OnboardingView: View {
     private var footer: some View {
         HStack {
             if step != .welcome {
-                Button("Geri") {
+                Button(L10n.t(.back)) {
                     goingForward = false
                     withAnimation(.island) {
                         step = OnboardingStep(rawValue: step.rawValue - 1) ?? .welcome
@@ -310,7 +310,7 @@ struct OnboardingView: View {
                 }
                 .controlSize(.large)
             } else {
-                Button("Atla") { onFinish() }
+                Button(L10n.t(.skip)) { onFinish() }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
                     .font(.system(size: 13))
@@ -330,7 +330,7 @@ struct OnboardingView: View {
             Spacer()
 
             if step == .permissions {
-                Button("Kurulumu Tamamla") { onFinish() }
+                Button(L10n.t(.finishSetup)) { onFinish() }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
             } else {

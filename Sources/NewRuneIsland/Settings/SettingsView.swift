@@ -119,13 +119,26 @@ struct SettingsView: View {
     let model: IslandViewModel
     @ObservedObject var settings: AppSettings
     @State private var page: SettingsPage?
+    /// Geri gidilen son sayfa: iki parmakla sola kaydırınca (ileri) yeniden açılır.
+    @State private var forwardPage: SettingsPage?
+
+    private func goBack() {
+        guard let current = page else { return }
+        forwardPage = current
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.96)) { page = nil }
+    }
+
+    private func goForward() {
+        guard page == nil, let next = forwardPage else { return }
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.96)) { page = next }
+    }
 
     var body: some View {
         ZStack {
             if let page {
                 ScrollView {
                     SettingsPageView(page: page, model: model, settings: settings, watcher: model.notifications) {
-                        withAnimation(.spring(response: 0.42, dampingFraction: 0.96)) { self.page = nil }
+                        goBack()
                     }
                 }
                 .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .trailing)))
@@ -133,6 +146,7 @@ struct SettingsView: View {
             } else {
                 ScrollView {
                     SettingsHome(model: model, settings: settings, watcher: model.notifications) { p in
+                        forwardPage = nil
                         withAnimation(.spring(response: 0.42, dampingFraction: 0.96)) { page = p }
                     }
                 }
@@ -142,6 +156,53 @@ struct SettingsView: View {
         }
         .frame(minWidth: 420, maxWidth: .infinity, minHeight: 540, maxHeight: .infinity)
         .background(SettingsBackdrop())
+        .background(TwoFingerSwipeCatcher(onBack: goBack, onForward: goForward))
+    }
+}
+
+/// Trackpad'de iki parmakla yatay kaydırmayı (sağa = geri, sola = ileri) yakalar.
+/// Yalnızca ayarlar penceresi aktifken çalışır; dikey kaydırmaya ve yatay kaydırılan
+/// denetimlere (slider vb.) karışmaması için baskın yatay hareket gerekir.
+private struct TwoFingerSwipeCatcher: NSViewRepresentable {
+    let onBack: () -> Void
+    let onForward: () -> Void
+
+    func makeNSView(context: Context) -> NSView { CatcherView() }
+    func updateNSView(_ v: NSView, context: Context) {
+        guard let v = v as? CatcherView else { return }
+        v.onBack = onBack; v.onForward = onForward
+    }
+
+    final class CatcherView: NSView {
+        var onBack: (() -> Void)?
+        var onForward: (() -> Void)?
+        private var monitor: Any?
+        private var dx: CGFloat = 0, dy: CGFloat = 0
+        private var fired = false
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let m = monitor { NSEvent.removeMonitor(m); monitor = nil }
+            guard window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] e in
+                self?.handle(e)
+                return e
+            }
+        }
+
+        deinit { if let m = monitor { NSEvent.removeMonitor(m) } }
+
+        private func handle(_ e: NSEvent) {
+            guard let w = window, e.window === w, w.isKeyWindow, e.hasPreciseScrollingDeltas else { return }
+            if e.phase == .began || e.phase == .mayBegin { dx = 0; dy = 0; fired = false }
+            guard e.momentumPhase == [] else { return }   // ivme olaylarını yok say
+            dx += e.scrollingDeltaX; dy += e.scrollingDeltaY
+            guard !fired, abs(dx) > 90, abs(dx) > abs(dy) * 2 else { return }
+            fired = true
+            // Doğal kaydırmada parmaklar sağa giderken scrollingDeltaX pozitiftir.
+            let toRight = e.isDirectionInvertedFromDevice ? dx > 0 : dx < 0
+            if toRight { onBack?() } else { onForward?() }
+        }
     }
 }
 
@@ -960,7 +1021,7 @@ struct HUDEdgePicker: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .fixedSize()
-                Text("Çubuğa tıklayarak da seçebilirsin.")
+                Text(L10n.s("You can also pick by clicking the bar.", tr: "Çubuğa tıklayarak da seçebilirsin.", de: "Du kannst auch auf die Leiste klicken.", fr: "Vous pouvez aussi cliquer sur la barre.", es: "También puedes elegir haciendo clic en la barra.", ja: "バーをクリックして選ぶこともできます。", zh: "也可以点击该条进行选择。"))
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
@@ -1192,9 +1253,9 @@ struct MiniIsland: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text("Ece").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
                         Spacer()
-                        Text("şimdi").font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.45))
+                        Text(L10n.t(.now).lowercased()).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.45))
                     }
-                    Text("Akşam maça geliyor musun? ⚽️ Saat 8'de sahada buluşalım.")
+                    Text(L10n.s("Coming to the game tonight? ⚽️ Let’s meet at the pitch at 8.", tr: "Akşam maça geliyor musun? ⚽️ Saat 8'de sahada buluşalım.", de: "Kommst du heute Abend zum Spiel? ⚽️ Treffen wir uns um 8 auf dem Platz.", fr: "Tu viens au match ce soir ? ⚽️ Rendez-vous à 20 h sur le terrain.", es: "¿Vienes al partido esta noche? ⚽️ Quedamos a las 8 en el campo.", ja: "今夜の試合、来る？⚽️ 8時にグラウンドで会おう。", zh: "今晚来看比赛吗？⚽️ 8点球场见。"))
                         .font(.system(size: 13)).foregroundStyle(.white.opacity(0.78))
                         .lineLimit(2)
                 }
@@ -1211,7 +1272,7 @@ struct MiniIsland: View {
             HStack {
                 HStack(spacing: 6) {
                     Circle().fill(Color.red).frame(width: 9, height: 9).shadow(color: .red.opacity(0.8), radius: 4)
-                    Text("Kayıt").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
+                    Text(L10n.t(.recordingActive)).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
                 }
                 Spacer()
                 Text("0:12")

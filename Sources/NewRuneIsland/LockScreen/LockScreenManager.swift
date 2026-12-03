@@ -763,7 +763,7 @@ struct LockScreenWidget: View {
                             .glassCircle(settings.lockGlassStyle, tint: tint, intensity: settings.lockGlassTint)
                     }
                     .buttonStyle(PressScaleStyle(scale: 0.88))
-                    .help("Sözleri büyük göster")
+                    .help(L10n.s("Show lyrics larger", tr: "Sözleri büyük göster", de: "Liedtexte groß anzeigen", fr: "Afficher les paroles en grand", es: "Mostrar letras en grande", ja: "歌詞を大きく表示", zh: "放大显示歌词"))
                 }
             }
         }
@@ -807,7 +807,7 @@ struct LockScreenWidget: View {
                     Image(systemName: lyrics.state == .loading ? "ellipsis" : "quote.bubble")
                         .font(.system(size: 24, weight: .semibold))
                         .symbolEffect(.variableColor.iterative, isActive: lyrics.state == .loading)
-                    Text(lyrics.state == .loading ? "Sözler aranıyor…" : "Bu şarkı için zamanlı söz yok")
+                    Text(lyrics.state == .loading ? L10n.s("Searching lyrics…", tr: "Sözler aranıyor…", de: "Liedtexte werden gesucht…", fr: "Recherche des paroles…", es: "Buscando letras…", ja: "歌詞を検索中…", zh: "正在搜索歌词…") : L10n.s("No timed lyrics for this song", tr: "Bu şarkı için zamanlı söz yok", de: "Keine zeitgesteuerten Liedtexte für diesen Song", fr: "Pas de paroles synchronisées pour ce titre", es: "Sin letra sincronizada para esta canción", ja: "この曲の同期歌詞はありません", zh: "这首歌没有同步歌词"))
                         .font(.system(size: 14, weight: .semibold))
                 }
                 .foregroundStyle(.white.opacity(0.6))

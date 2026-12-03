@@ -316,7 +316,7 @@ final class AppSettings: ObservableObject {
         mediaSource = MediaSourcePreference(rawValue: d.string(forKey: "mediaSource") ?? "") ?? .automatic
         autoCheckUpdates = d.bool(forKey: "autoCheckUpdates")
         autoInstallUpdates = d.bool(forKey: "autoInstallUpdates")
-        language = AppLanguage(rawValue: d.string(forKey: "appLanguage") ?? "") ?? .system
+        language = AppLanguage(rawValue: d.string(forKey: "appLanguage") ?? "") ?? .en
         launchAtLogin = SMAppService.mainApp.status == .enabled
         L10n.shared.language = language
     }

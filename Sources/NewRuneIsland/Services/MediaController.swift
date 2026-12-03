@@ -7,7 +7,7 @@ enum MediaSource: String {
 
     var bundleID: String { self == .spotify ? "com.spotify.client" : "com.apple.Music" }
     var scriptName: String { self == .spotify ? "Spotify" : "Music" }
-    var displayName: String { self == .spotify ? "Spotify" : "Apple Müzik" }
+    var displayName: String { self == .spotify ? "Spotify" : "Apple Music" }
     var tint: Color {
         self == .spotify ? Color(red: 0.12, green: 0.84, blue: 0.38) : Color(red: 0.98, green: 0.26, blue: 0.36)
     }

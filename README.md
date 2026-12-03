@@ -30,7 +30,7 @@
   <img src="docs/images/expanded-panel.png" width="860" alt="RuneIsland expanded music panel with Liquid Glass controls" />
 </p>
 
-> **Note:** The application UI and system permission prompts are currently in Turkish.
+> **Languages:** English (default), Türkçe, Deutsch, Français, Español, 日本語 and 简体中文 — switch any time in Settings › General › Language.
 
 ---
 
@@ -156,7 +156,7 @@
 ### Customization &amp; updates
 - iOS-style settings with a live, auto-playing preview of the island.
 - Show or hide tabs, pick the media source, tune animations, theme color and the lock-screen widget.
-- **Built-in auto-updater** — checks GitHub Releases from **Ayarlar › Genel**, verifies `SHA256SUMS.txt`, preserves code-signing permissions across updates and relaunches seamlessly.
+- **Built-in auto-updater** — checks GitHub Releases from **Settings › General**, verifies `SHA256SUMS.txt`, preserves code-signing permissions across updates and relaunches seamlessly.
 
 ---
 
@@ -164,7 +164,7 @@
 
 Download the latest `.dmg` installer (with `SHA256SUMS.txt`) from [GitHub Releases](https://github.com/rumeinn0/runeisland/releases/latest). Every push to `main` automatically builds and publishes a new release.
 
-Once installed, RuneIsland checks for updates automatically in **Ayarlar › Genel › Sürüm ve Güncellemeler**.
+Once installed, RuneIsland checks for updates automatically in **Settings › General › Version & Updates**.
 
 ---
 

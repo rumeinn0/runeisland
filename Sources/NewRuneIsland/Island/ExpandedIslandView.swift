@@ -11,12 +11,12 @@ struct ExpandedIslandView: View {
     let ns: Namespace.ID
     @Namespace private var tabNS
 
-    private static let dateFormatter: DateFormatter = {
+    private static var dateFormatter: DateFormatter {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "tr_TR")
+        f.locale = L10n.locale
         f.dateFormat = "EEE d MMM"
         return f
-    }()
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -86,7 +86,7 @@ struct ExpandedIslandView: View {
                     .contentShape(Circle())
             }
             .buttonStyle(PressScaleStyle())
-            .help("Ayarlar")
+            .help(L10n.t(.settings))
         }
         .font(.system(size: 12, weight: .semibold))
         .foregroundStyle(.white.opacity(0.6))
@@ -183,7 +183,7 @@ struct ExpandedIslandView: View {
                 .scaleEffect(media.isPlaying ? 1 : 0.92)
                 .animation(.spring(response: 0.45, dampingFraction: 0.65), value: media.isPlaying)
                 .onTapGesture { media.openPlayer() }
-                .help("Oynatıcıyı aç")
+                .help(L10n.s("Open player", tr: "Oynatıcıyı aç", de: "Player öffnen", fr: "Ouvrir le lecteur", es: "Abrir reproductor", ja: "プレーヤーを開く", zh: "打开播放器"))
 
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top, spacing: 10) {
@@ -233,17 +233,17 @@ struct ExpandedIslandView: View {
             .frame(width: 78, height: 78)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("Şu an çalan yok")
+                Text(L10n.t(.noTrackPlaying))
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white)
-                Text("Dinlemeye başlamak için bir uygulama seç")
+                Text(L10n.s("Choose an app to start listening", tr: "Dinlemeye başlamak için bir uygulama seç", de: "Wähle eine App, um Musik zu hören", fr: "Choisissez une app pour écouter", es: "Elige una app para empezar a escuchar", ja: "アプリを選んで再生を始めましょう", zh: "选择一个应用开始收听"))
                     .font(.system(size: 12))
                     .foregroundStyle(.white.opacity(0.5))
                 HStack(spacing: 8) {
                     LaunchChip(title: "Spotify", symbol: "waveform", tint: MediaSource.spotify.tint) {
                         media.openPlayer(.spotify)
                     }
-                    LaunchChip(title: "Müzik", symbol: "music.note", tint: MediaSource.music.tint) {
+                    LaunchChip(title: L10n.s("Music", tr: "Müzik", de: "Musik", fr: "Musique", es: "Música", ja: "ミュージック", zh: "音乐"), symbol: "music.note", tint: MediaSource.music.tint) {
                         media.openPlayer(.music)
                     }
                 }
@@ -311,14 +311,14 @@ struct StopwatchPanel: View {
                         .contentTransition(.numericText())
                 }
                 if stopwatch.laps.isEmpty {
-                    Text(stopwatch.isRunning ? "Çalışıyor" : (stopwatch.hasStarted ? "Duraklatıldı" : "Kronometre"))
+                    Text(stopwatch.isRunning ? L10n.s("Running", tr: "Çalışıyor", de: "Läuft", fr: "En cours", es: "En marcha", ja: "実行中", zh: "运行中") : (stopwatch.hasStarted ? L10n.s("Paused", tr: "Duraklatıldı", de: "Pausiert", fr: "En pause", es: "En pausa", ja: "一時停止中", zh: "已暂停") : L10n.t(.stopwatchTab)))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.white.opacity(0.45))
                 } else {
                     HStack(spacing: 14) {
                         ForEach(Array(stopwatch.laps.prefix(3).enumerated()), id: \.offset) { i, lap in
                             HStack(spacing: 4) {
-                                Text("Tur \(stopwatch.laps.count - i)")
+                                Text("\(L10n.t(.lap)) \(stopwatch.laps.count - i)")
                                     .foregroundStyle(.white.opacity(0.45))
                                 Text(Stopwatch.format(lap))
                                     .foregroundStyle(.white.opacity(0.8))
@@ -331,14 +331,14 @@ struct StopwatchPanel: View {
                 }
             }
             Spacer(minLength: 0)
-            ClockButton(title: stopwatch.isRunning ? "Tur" : "Sıfırla",
+            ClockButton(title: stopwatch.isRunning ? L10n.t(.lap) : L10n.t(.resetBtn),
                         fg: .white, bg: Color(white: 0.2),
                         enabled: stopwatch.hasStarted) {
                 withAnimation(.islandSnappy) {
                     if stopwatch.isRunning { stopwatch.lap() } else { stopwatch.reset() }
                 }
             }
-            ClockButton(title: stopwatch.isRunning ? "Durdur" : "Başlat",
+            ClockButton(title: stopwatch.isRunning ? L10n.s("Stop", tr: "Durdur", de: "Stopp", fr: "Arrêter", es: "Detener", ja: "停止", zh: "停止") : L10n.t(.start),
                         fg: stopwatch.isRunning ? Color(red: 1, green: 0.27, blue: 0.23) : Color(red: 0.2, green: 0.85, blue: 0.4),
                         bg: stopwatch.isRunning ? Color(red: 0.33, green: 0.08, blue: 0.07) : Color(red: 0.06, green: 0.26, blue: 0.11),
                         enabled: true) {

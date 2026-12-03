@@ -101,7 +101,7 @@ struct MusicTransportControls: View {
     var body: some View {
         HStack(spacing: 0) {
             if showModes {
-                modeButton(symbol: "shuffle", active: media.shuffle, help: "Karıştır") { media.toggleShuffle() }
+                modeButton(symbol: "shuffle", active: media.shuffle, help: L10n.s("Shuffle", tr: "Karıştır", de: "Zufall", fr: "Aléatoire", es: "Aleatorio", ja: "シャッフル", zh: "随机播放")) { media.toggleShuffle() }
             }
             Spacer(minLength: 0)
             HStack(spacing: size * 0.28) {
@@ -114,7 +114,7 @@ struct MusicTransportControls: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(TransportButtonStyle(highlight: size * 1.6, glass: glass))
-            .help("Önceki")
+            .help(L10n.s("Previous", tr: "Önceki", de: "Zurück", fr: "Précédent", es: "Anterior", ja: "前へ", zh: "上一首"))
             Button {
                 if media.hasTrack { media.togglePlayPause() } else { media.openPlayer() }
             } label: {
@@ -135,12 +135,12 @@ struct MusicTransportControls: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(TransportButtonStyle(highlight: size * 1.6, glass: glass))
-            .help("Sonraki")
+            .help(L10n.s("Next", tr: "Sonraki", de: "Weiter", fr: "Suivant", es: "Siguiente", ja: "次へ", zh: "下一首"))
             }
             Spacer(minLength: 0)
             if showModes {
                 modeButton(symbol: media.repeatMode.symbol, active: media.repeatMode != .off,
-                           help: media.repeatMode == .one ? "Bir şarkıyı tekrarla" : "Tekrarla") { media.cycleRepeat() }
+                           help: media.repeatMode == .one ? L10n.s("Repeat One", tr: "Bir şarkıyı tekrarla", de: "Titel wiederholen", fr: "Répéter le titre", es: "Repetir una", ja: "1曲リピート", zh: "单曲循环") : L10n.s("Repeat", tr: "Tekrarla", de: "Wiederholen", fr: "Répéter", es: "Repetir", ja: "リピート", zh: "循环")) { media.cycleRepeat() }
             }
         }
         .foregroundStyle(.white)
