@@ -152,7 +152,7 @@ struct SettingsView: View {
         }
         switch dragMode {
         case .back: slide = min(1, max(0, 1 - dx / width))
-        case .forward: slide = min(1, max(0, -dx / width))
+        case .forward: slide = min(1, max(0, (CGFloat(0) - dx) / width))
         case nil: break
         }
     }
@@ -174,9 +174,9 @@ struct SettingsView: View {
                 ScrollView {
                     SettingsHome(model: model, settings: settings, watcher: model.notifications) { p in push(p) }
                 }
-                .scaleEffect(1 - 0.06 * slide, anchor: .center)
-                .offset(x: -slide * geo.size.width * 0.22)
-                .opacity(1 - 0.4 * slide)
+                .scaleEffect(CGFloat(1) - CGFloat(0.06) * slide, anchor: .center)
+                .offset(x: CGFloat(0) - slide * geo.size.width * CGFloat(0.22))
+                .opacity(Double(1 - 0.4 * slide))
                 .allowsHitTesting(current == nil)
 
                 if let page = current {
