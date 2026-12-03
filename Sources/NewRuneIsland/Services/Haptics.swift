@@ -6,9 +6,9 @@ enum HapticStrength: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .light: return "Hafif"
-        case .medium: return "Orta"
-        case .strong: return "Güçlü"
+        case .light: return L10n.t(.hapticLight)
+        case .medium: return L10n.t(.hapticMedium)
+        case .strong: return L10n.t(.hapticStrong)
         }
     }
     /// MultitouchSupport titreşim desen numaraları

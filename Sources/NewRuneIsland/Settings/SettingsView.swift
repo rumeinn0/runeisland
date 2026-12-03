@@ -1,10 +1,12 @@
 import SwiftUI
 import AppKit
+import Combine
 
 final class SettingsWindowController {
     private let model: IslandViewModel
     private var window: NSWindow?
     private var keyMonitor: Any?
+    private var langSub: AnyCancellable?
 
     init(model: IslandViewModel) {
         self.model = model
@@ -21,6 +23,11 @@ final class SettingsWindowController {
             }
             return e
         }
+        langSub = L10n.shared.$language.sink { [weak self] _ in
+            DispatchQueue.main.async {
+                self?.window?.title = L10n.t(.settingsWindowTitle)
+            }
+        }
     }
 
     func show() {
@@ -32,7 +39,7 @@ final class SettingsWindowController {
                              backing: .buffered, defer: false)
             w.titlebarAppearsTransparent = false
             w.titleVisibility = .visible
-            w.title = "RuneIsland Ayarları"
+            w.title = L10n.t(.settingsWindowTitle)
             w.contentMinSize = NSSize(width: 420, height: 540)
             w.contentMaxSize = NSSize(width: 680, height: 1400)
             w.isReleasedWhenClosed = false
@@ -58,18 +65,18 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .appearance: return "Görünüm"
-        case .size: return "Boyut ve Şekil"
-        case .animation: return "Animasyon"
-        case .trackpad: return "Trackpad"
-        case .tabs: return "Sekmeler"
-        case .lockScreen: return "Kilit Ekranı"
-        case .lyrics: return "Şarkı Sözleri"
-        case .calendar: return "Takvim ve Hava"
-        case .activities: return "Canlı Etkinlikler"
-        case .notifications: return "Bildirimler"
-        case .music: return "Müzik"
-        case .general: return "Genel"
+        case .appearance: return L10n.t(.pageAppearance)
+        case .size: return L10n.t(.pageSize)
+        case .animation: return L10n.t(.pageAnimation)
+        case .trackpad: return L10n.t(.pageTrackpad)
+        case .tabs: return L10n.t(.pageTabs)
+        case .lockScreen: return L10n.t(.pageLockScreen)
+        case .lyrics: return L10n.t(.pageLyrics)
+        case .calendar: return L10n.t(.pageCalendar)
+        case .activities: return L10n.t(.pageActivities)
+        case .notifications: return L10n.t(.pageNotifications)
+        case .music: return L10n.t(.pageMusic)
+        case .general: return L10n.t(.pageGeneral)
         }
     }
     var symbol: String {
@@ -157,12 +164,12 @@ struct SettingsHome: View {
     private func value(for p: SettingsPage) -> String? {
         switch p {
         case .appearance: return settings.style.title
-        case .notifications: return watcher.isTrusted ? (settings.showNotifications ? "Açık" : "Kapalı") : "İzin gerekli"
+        case .notifications: return watcher.isTrusted ? (settings.showNotifications ? L10n.t(.on) : L10n.t(.off)) : L10n.t(.permissionNeeded)
         case .music: return settings.mediaSource.title
-        case .trackpad: return settings.trackpadGestures ? "Hareketler açık" : nil
-        case .lockScreen: return settings.lockScreenWidget ? "Açık" : "Kapalı"
-        case .tabs: return "\(model.visibleTabs.count) sekme"
-        case .general: return updater.availableRelease != nil ? "Yeni sürüm" : nil
+        case .trackpad: return settings.trackpadGestures ? L10n.t(.trackpadGesturesOn) : nil
+        case .lockScreen: return settings.lockScreenWidget ? L10n.t(.on) : L10n.t(.off)
+        case .tabs: return L10n.f(.tabCount, model.visibleTabs.count)
+        case .general: return updater.availableRelease != nil ? L10n.t(.newVersionBadge) : settings.language.title
         default: return nil
         }
     }
@@ -173,7 +180,7 @@ struct SettingsHome: View {
                 Text("RuneIsland")
                     .font(.system(size: 30, weight: .bold))
                 Spacer()
-                Text("Sürüm \(appVersion)")
+                Text(L10n.f(.versionBadge, appVersion))
                     .font(.system(size: 11.5, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 9)
@@ -205,16 +212,16 @@ struct SettingsHome: View {
                 }
             }
 
-            SettingsSection(footer: "Ayarlara adadaki ⚙︎ düğmesinden ya da adaya sağ tıklayarak ulaşabilirsin.") {
+            SettingsSection(footer: L10n.t(.settingsHomeFooter)) {
                 NavigationRow(symbol: SettingsPage.general.symbol, color: SettingsPage.general.color,
-                              title: SettingsPage.general.title) { open(.general) }
+                              title: SettingsPage.general.title, value: value(for: .general)) { open(.general) }
             }
 
             SettingsSection {
                 Button {
                     NSApp.terminate(nil)
                 } label: {
-                    Text("RuneIsland'dan Çık")
+                    Text(L10n.t(.quitApp))
                         .font(.system(size: 13.5))
                         .foregroundStyle(.red)
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -254,7 +261,7 @@ struct SettingsPageView: View {
                 Button(action: back) {
                     HStack(spacing: 3) {
                         Image(systemName: "chevron.left").font(.system(size: 15, weight: .semibold))
-                        Text("Ayarlar").font(.system(size: 14))
+                        Text(L10n.t(.settings)).font(.system(size: 14))
                     }
                     .foregroundStyle(Color.iosBlue)
                     .contentShape(Rectangle())
@@ -291,8 +298,8 @@ struct SettingsPageView: View {
     // Görünüm
     private var appearance: some View {
         VStack(alignment: .leading, spacing: 24) {
-            SettingsSection(header: "Stil",
-                            footer: "Çentik, ekranın üst kenarından sarkar. Dynamic Island ise iPhone'daki gibi yüzen bir hap gibi açılır.") {
+            SettingsSection(header: L10n.t(.styleHeader),
+                            footer: L10n.t(.styleFooter)) {
                 HStack(spacing: 16) {
                     ForEach(IslandStyle.allCases) { style in
                         StyleOption(style: style, selected: settings.style == style)
@@ -301,8 +308,8 @@ struct SettingsPageView: View {
                 }
                 .padding(16)
             }
-            SettingsSection(header: "Tema Rengi",
-                            footer: "Ekolayzer, ses çubuğu ve kilit ekranı widget'ı bu rengi kullanır.") {
+            SettingsSection(header: L10n.t(.accentThemeHeader),
+                            footer: L10n.t(.accentThemeFooter)) {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 14) {
                     ForEach(AccentTheme.allCases) { theme in
                         let selected = settings.accentTheme == theme
@@ -333,15 +340,15 @@ struct SettingsPageView: View {
                 }
                 .padding(14)
             }
-            SettingsSection(header: "Detaylar") {
-                ToggleRow(symbol: "shadow", color: .gray, title: "Gölge", subtitle: "Açıkken adanın altında yumuşak gölge",
+            SettingsSection(header: L10n.t(.detailsHeader)) {
+                ToggleRow(symbol: "shadow", color: .gray, title: L10n.t(.shadowTitle), subtitle: L10n.t(.shadowSubtitle),
                           isOn: $settings.showShadow)
                 RowDivider()
-                ToggleRow(symbol: "circle.dashed", color: .teal, title: "Kenar Parıltısı", subtitle: "İnce, cam gibi bir çerçeve",
+                ToggleRow(symbol: "circle.dashed", color: .teal, title: L10n.t(.borderTitle), subtitle: L10n.t(.borderSubtitle),
                           isOn: $settings.showBorder)
                 RowDivider()
-                ToggleRow(symbol: "paintpalette.fill", color: .orange, title: "Renkli Göstergeler",
-                          subtitle: "Parlaklık sarı görünür", isOn: $settings.colorfulHUD)
+                ToggleRow(symbol: "paintpalette.fill", color: .orange, title: L10n.t(.colorfulHUDTitle),
+                          subtitle: L10n.t(.colorfulHUDSubtitle), isOn: $settings.colorfulHUD)
             }
         }
     }
@@ -350,35 +357,35 @@ struct SettingsPageView: View {
     private var size: some View {
         VStack(alignment: .leading, spacing: 24) {
             IslandPreviewCard(settings: settings)
-            SettingsSection(header: "Kompakt ada",
+            SettingsSection(header: L10n.t(.compactIslandHeader),
                             footer: model.geometry.hasNotch
-                                ? "Çentikli ekranlarda kompakt ada çentiğin boyutunu kullanır; kanat genişliği yine uygulanır."
-                                : "Ada boştayken ve canlı etkinliklerde bu boyutları kullanır.") {
-                SliderRow(symbol: "arrow.left.and.right", color: .indigo, title: "Genişlik",
+                                ? L10n.t(.compactIslandNotchFooter)
+                                : L10n.t(.compactIslandFlatFooter)) {
+                SliderRow(symbol: "arrow.left.and.right", color: .indigo, title: L10n.t(.widthTitle),
                           value: $settings.compactWidth, range: 90...280) { "\(Int($0)) pt" }
                 RowDivider()
-                SliderRow(symbol: "arrow.up.and.down", color: .indigo, title: "Yükseklik",
+                SliderRow(symbol: "arrow.up.and.down", color: .indigo, title: L10n.t(.heightTitle),
                           value: $settings.compactHeight, range: 24...46) { "\(Int($0)) pt" }
                 RowDivider()
-                SliderRow(symbol: "arrow.left.and.right.square", color: .blue, title: "Kanat Genişliği",
+                SliderRow(symbol: "arrow.left.and.right.square", color: .blue, title: L10n.t(.wingScaleTitle),
                           value: $settings.wingScale, range: 0.7...1.5) { "\(Int(($0 * 100).rounded()))%" }
             }
-            SettingsSection(header: "Genişlemiş ada") {
-                SliderRow(symbol: "rectangle.expand.vertical", color: .purple, title: "Genişlik",
+            SettingsSection(header: L10n.t(.expandedIslandHeader)) {
+                SliderRow(symbol: "rectangle.expand.vertical", color: .purple, title: L10n.t(.widthTitle),
                           value: $settings.expandedWidth, range: 460...760) { "\(Int($0)) pt" }
                 RowDivider()
-                SliderRow(symbol: "app.fill", color: .pink, title: "Köşe Yuvarlaklığı",
+                SliderRow(symbol: "app.fill", color: .pink, title: L10n.t(.cornerRadiusTitle),
                           value: $settings.cornerRadius, range: 14...56) { "\(Int($0))" }
                 RowDivider()
-                SliderRow(symbol: "arrow.down.to.line", color: .teal, title: "Üst Boşluk",
+                SliderRow(symbol: "arrow.down.to.line", color: .teal, title: L10n.t(.topMarginTitle),
                           value: $settings.topMargin, range: 0...28) { "\(Int($0)) pt" }
             }
             SettingsSection {
-                NavigationRow(symbol: "rectangle.expand.vertical", color: .indigo, title: "Genişlemiş adayı göster") {
+                NavigationRow(symbol: "rectangle.expand.vertical", color: .indigo, title: L10n.t(.showExpandedIsland)) {
                     model.demo(.expanded)
                 }
                 RowDivider()
-                NavigationRow(symbol: "arrow.counterclockwise", color: .gray, title: "Varsayılana Dön") {
+                NavigationRow(symbol: "arrow.counterclockwise", color: .gray, title: L10n.t(.resetToDefaults)) {
                     withAnimation(.island) { settings.resetSize() }
                 }
             }
@@ -389,20 +396,20 @@ struct SettingsPageView: View {
     private var animation: some View {
         VStack(alignment: .leading, spacing: 24) {
             IslandPreviewCard(settings: settings)
-            SettingsSection(header: "Hareket", footer: "Esneklik arttıkça ada açılırken daha çok zıplar.") {
-                SliderRow(symbol: "hare.fill", color: .purple, title: "Hız",
+            SettingsSection(header: L10n.t(.motionHeader), footer: L10n.t(.motionFooter)) {
+                SliderRow(symbol: "hare.fill", color: .purple, title: L10n.t(.speedTitle),
                           value: $settings.animationSpeed, range: 0.5...1.8) { String(format: "%.1f×", $0) }
                 RowDivider()
-                SliderRow(symbol: "waveform.path", color: .pink, title: "Esneklik",
+                SliderRow(symbol: "waveform.path", color: .pink, title: L10n.t(.bounceTitle),
                           value: $settings.bounce, range: 0...0.5) { "\(Int(($0 * 200).rounded()))%" }
                 RowDivider()
-                SliderRow(symbol: "timer", color: .orange, title: "Üzerine Gelme Gecikmesi",
-                          value: $settings.hoverDelay, range: 0...0.8) { String(format: "%.2f sn", $0) }
+                SliderRow(symbol: "timer", color: .orange, title: L10n.t(.hoverDelayTitle),
+                          value: $settings.hoverDelay, range: 0...0.8) { String(format: "%.2f s", $0) }
             }
             SettingsSection {
-                NavigationRow(symbol: "play.fill", color: .iosGreen, title: "Animasyonu Dene") { model.demo(.expanded) }
+                NavigationRow(symbol: "play.fill", color: .iosGreen, title: L10n.t(.testAnimation)) { model.demo(.expanded) }
                 RowDivider()
-                NavigationRow(symbol: "arrow.counterclockwise", color: .gray, title: "Varsayılana Dön") {
+                NavigationRow(symbol: "arrow.counterclockwise", color: .gray, title: L10n.t(.resetToDefaults)) {
                     settings.resetAnimation()
                 }
             }
@@ -412,27 +419,27 @@ struct SettingsPageView: View {
     // Trackpad
     private var trackpad: some View {
         VStack(alignment: .leading, spacing: 24) {
-            SettingsSection(header: "İki Parmak Hareketleri",
+            SettingsSection(header: L10n.t(.twoFingerHeader),
                             footer: settings.swapGestureAxes
-                                ? "İmleç adanın üzerindeyken: iki parmakla sağa/sola kaydır → ses, yukarı/aşağı kaydır → parlaklık."
-                                : "İmleç adanın üzerindeyken: iki parmakla yukarı/aşağı kaydır → ses, sağa/sola kaydır → parlaklık. Genişlemiş adada ses veya parlaklık çubuğunun üstünde kaydırırsan o değişir.") {
-                ToggleRow(symbol: "hand.draw.fill", color: .teal, title: "Ses ve Parlaklık Hareketleri",
+                                ? L10n.t(.twoFingerSwappedFooter)
+                                : L10n.t(.twoFingerDefaultFooter)) {
+                ToggleRow(symbol: "hand.draw.fill", color: .teal, title: L10n.t(.volBrightGesturesTitle),
                           isOn: $settings.trackpadGestures)
                 RowDivider()
-                SliderRow(symbol: "gauge.with.dots.needle.67percent", color: .indigo, title: "Hassasiyet",
+                SliderRow(symbol: "gauge.with.dots.needle.67percent", color: .indigo, title: L10n.t(.sensitivityTitle),
                           value: $settings.gestureSensitivity, range: 0.4...2.5) { String(format: "%.1f×", $0) }
                 RowDivider()
-                ToggleRow(symbol: "arrow.left.arrow.right", color: .orange, title: "Yönleri Değiştir",
-                          subtitle: "Ses ↔ parlaklık yönlerini takas et", isOn: $settings.swapGestureAxes)
+                ToggleRow(symbol: "arrow.left.arrow.right", color: .orange, title: L10n.t(.swapAxesTitle),
+                          subtitle: L10n.t(.swapAxesSubtitle), isOn: $settings.swapGestureAxes)
             }
-            SettingsSection(header: "Dokunsal Geri Bildirim",
+            SettingsSection(header: L10n.t(.hapticHeader),
                             footer: Haptics.shared.isAvailable
-                                ? "Ada açılırken, bildirim gelince ve kaydırırken her %10'da trackpad hafifçe titrer."
-                                : "Bu Mac'te Force Touch trackpad bulunamadı; titreşim çalışmayabilir.") {
-                ToggleRow(symbol: "hand.tap.fill", color: .purple, title: "Trackpad Titreşimi",
+                                ? L10n.t(.hapticAvailableFooter)
+                                : L10n.t(.hapticUnavailableFooter)) {
+                ToggleRow(symbol: "hand.tap.fill", color: .purple, title: L10n.t(.trackpadVibrationTitle),
                           isOn: $settings.hapticFeedback)
                 RowDivider()
-                SettingsRow(symbol: "waveform", color: .pink, title: "Güç") {
+                SettingsRow(symbol: "waveform", color: .pink, title: L10n.t(.strengthTitle)) {
                     HStack(spacing: 4) {
                         ForEach(HapticStrength.allCases) { st in
                             let selected = settings.hapticStrength == st
@@ -453,7 +460,7 @@ struct SettingsPageView: View {
                     .background(Capsule().fill(Color.primary.opacity(0.07)))
                 }
                 RowDivider()
-                NavigationRow(symbol: "play.fill", color: .iosGreen, title: "Titreşimi Dene") {
+                NavigationRow(symbol: "play.fill", color: .iosGreen, title: L10n.t(.testVibration)) {
                     Haptics.shared.play(settings.hapticStrength)
                 }
             }
@@ -463,56 +470,56 @@ struct SettingsPageView: View {
     // Canlı etkinlikler
     private var activities: some View {
         VStack(alignment: .leading, spacing: 24) {
-            SettingsSection(header: "Göster",
-                            footer: "Birden fazla etkinlik varsa öncelik: ekran kaydı › kronometre › müzik.") {
-                ToggleRow(symbol: "music.note", color: .pink, title: "Şu An Çalan",
-                          subtitle: "Spotify / Apple Müzik", isOn: $settings.showMusicActivity)
+            SettingsSection(header: L10n.t(.showHeader),
+                            footer: L10n.t(.activitiesPriorityFooter)) {
+                ToggleRow(symbol: "music.note", color: .pink, title: L10n.t(.nowPlayingTitle),
+                          subtitle: L10n.t(.nowPlayingSubtitle), isOn: $settings.showMusicActivity)
                 RowDivider()
-                ToggleRow(symbol: "stopwatch.fill", color: .orange, title: "Kronometre", isOn: $settings.showStopwatchActivity)
+                ToggleRow(symbol: "stopwatch.fill", color: .orange, title: L10n.t(.stopwatchTitle), isOn: $settings.showStopwatchActivity)
                 RowDivider()
-                ToggleRow(symbol: "record.circle", color: .red, title: "Ekran Kaydı",
-                          subtitle: "⌘⇧5 ve QuickTime kayıtları", isOn: $settings.showRecordingActivity)
+                ToggleRow(symbol: "record.circle", color: .red, title: L10n.t(.screenRecordingTitle),
+                          subtitle: L10n.t(.screenRecordingSubtitle), isOn: $settings.showRecordingActivity)
                 RowDivider()
-                ToggleRow(symbol: "waveform", color: .pink, title: "Müziğe Tepki Veren Çubuklar",
-                          subtitle: "Ada ve sözler açıkken gerçek sesi dinler (mor simge yanar)", isOn: $reactiveEqualizer)
+                ToggleRow(symbol: "waveform", color: .pink, title: L10n.t(.reactiveBarsTitle),
+                          subtitle: L10n.t(.reactiveBarsSubtitle), isOn: $reactiveEqualizer)
                 RowDivider()
-                ToggleRow(symbol: "camera.viewfinder", color: .iosBlue, title: "Ekran Görüntüsü",
-                          subtitle: "Çekince adada önizleme, kopyala ve sürükle", isOn: $settings.showScreenshotActivity)
+                ToggleRow(symbol: "camera.viewfinder", color: .iosBlue, title: L10n.t(.screenshotTitle),
+                          subtitle: L10n.t(.screenshotSubtitle), isOn: $settings.showScreenshotActivity)
                 RowDivider()
-                ToggleRow(symbol: "speaker.wave.2.fill", color: .iosBlue, title: "Ses Göstergesi", isOn: $settings.showVolumeHUD)
+                ToggleRow(symbol: "speaker.wave.2.fill", color: .iosBlue, title: L10n.t(.volumeHUDTitle), isOn: $settings.showVolumeHUD)
                 RowDivider()
-                ToggleRow(symbol: "sun.max.fill", color: .orange, title: "Parlaklık Göstergesi", isOn: $settings.showBrightnessHUD)
+                ToggleRow(symbol: "sun.max.fill", color: .orange, title: L10n.t(.brightnessHUDTitle), isOn: $settings.showBrightnessHUD)
                 RowDivider()
-                ToggleRow(symbol: "rectangle.slash", color: .gray, title: "macOS Göstergesini Gizle",
-                          subtitle: "Ses ve parlaklık tuşlarında yalnızca yan çubuk görünür", isOn: $settings.hideSystemHUD)
+                ToggleRow(symbol: "rectangle.slash", color: .gray, title: L10n.t(.hideSystemHUDTitle),
+                          subtitle: L10n.t(.hideSystemHUDSubtitle), isOn: $settings.hideSystemHUD)
                 RowDivider()
-                ToggleRow(symbol: "bolt.fill", color: .iosGreen, title: "Şarj Animasyonu", isOn: $settings.showChargingActivity)
+                ToggleRow(symbol: "bolt.fill", color: .iosGreen, title: L10n.t(.chargingAnimTitle), isOn: $settings.showChargingActivity)
                 RowDivider()
-                ToggleRow(symbol: "timer", color: .orange, title: "Zamanlayıcı", isOn: $settings.showTimerActivity)
+                ToggleRow(symbol: "timer", color: .orange, title: L10n.t(.timerTitle), isOn: $settings.showTimerActivity)
                 RowDivider()
-                ToggleRow(symbol: "airpodspro", color: .gray, title: "AirPods ve Kulaklıklar",
-                          subtitle: "Bağlanınca pil durumu", isOn: $settings.showBluetoothActivity)
+                ToggleRow(symbol: "airpodspro", color: .gray, title: L10n.t(.airpodsTitle),
+                          subtitle: L10n.t(.airpodsSubtitle), isOn: $settings.showBluetoothActivity)
                 RowDivider()
-                ToggleRow(symbol: "moon.fill", color: .indigo, title: "Rahatsız Etme",
-                          subtitle: "Açılıp kapanınca göster; açıkken bildirimleri gizle", isOn: $settings.showFocusActivity)
+                ToggleRow(symbol: "moon.fill", color: .indigo, title: L10n.t(.dndTitle),
+                          subtitle: L10n.t(.dndSubtitle), isOn: $settings.showFocusActivity)
             }
             SettingsSection(footer: FocusMonitor.hasFileAccess
-                            ? "Rahatsız Etme algılaması açık."
-                            : "macOS, Rahatsız Etme durumunu yalnızca Tam Disk Erişimi olan uygulamalara gösterir. Listeye + ile RuneIsland'ı ekleyip açın.") {
+                            ? L10n.t(.dndPermissionGrantedFooter)
+                            : L10n.t(.dndPermissionNeededFooter)) {
                 NavigationRow(symbol: FocusMonitor.hasFileAccess ? "checkmark.shield.fill" : "lock.shield.fill",
                               color: FocusMonitor.hasFileAccess ? .iosGreen : .orange,
-                              title: FocusMonitor.hasFileAccess ? "Rahatsız Etme İzni Verildi" : "Rahatsız Etme İçin İzin Ver") {
+                              title: FocusMonitor.hasFileAccess ? L10n.t(.dndPermissionGrantedTitle) : L10n.t(.dndPermissionNeededTitle)) {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
                         NSWorkspace.shared.open(url)
                     }
                 }
             }
-            SettingsSection(header: "Konum", footer: "Ses ve parlaklık çubuğu seçtiğin kenarın tam ortasında açılır.") {
+            SettingsSection(header: L10n.t(.positionHeader), footer: L10n.t(.positionFooter)) {
                 HUDEdgePicker(edge: $settings.hudEdge) { model.demo(.hud(.volume)) }
             }
-            SettingsSection(header: "Süre") {
-                SliderRow(symbol: "clock.fill", color: .gray, title: "Gösterge Süresi",
-                          value: $settings.hudDuration, range: 0.8...4) { String(format: "%.1f sn", $0) }
+            SettingsSection(header: L10n.t(.durationHeader)) {
+                SliderRow(symbol: "clock.fill", color: .gray, title: L10n.t(.hudDurationTitle),
+                          value: $settings.hudDuration, range: 0.8...4) { String(format: "%.1f s", $0) }
             }
         }
     }
@@ -520,36 +527,36 @@ struct SettingsPageView: View {
     // Bildirimler
     private var notifications: some View {
         VStack(alignment: .leading, spacing: 24) {
-            SettingsSection(header: "İzin",
-                            footer: "macOS diğer uygulamaların bildirimlerini doğrudan paylaşmaz. RuneIsland, ekrana gelen bildirim afişlerini Erişilebilirlik izniyle okuyup adada kısaca gösterir. Hiçbir veri cihazından çıkmaz.") {
+            SettingsSection(header: L10n.t(.permissionHeader),
+                            footer: L10n.t(.notificationsPermissionFooter)) {
                 SettingsRow(symbol: watcher.isTrusted ? "checkmark.shield.fill" : "lock.shield.fill",
                             color: watcher.isTrusted ? .iosGreen : .orange,
-                            title: "Erişilebilirlik",
-                            subtitle: watcher.isTrusted ? "İzin verildi" : "İzin gerekli") {
+                            title: L10n.t(.accessibilityTitle),
+                            subtitle: watcher.isTrusted ? L10n.t(.permissionGranted) : L10n.t(.permissionNeeded)) {
                     if !watcher.isTrusted {
-                        Button("İzin Ver") { watcher.requestPermission() }
+                        Button(L10n.t(.grantPermission)) { watcher.requestPermission() }
                             .buttonStyle(.borderedProminent)
                             .controlSize(.small)
                     }
                 }
             }
-            SettingsSection(header: "Gösterim") {
-                ToggleRow(symbol: "bell.badge.fill", color: .red, title: "Bildirimleri Adada Göster",
+            SettingsSection(header: L10n.t(.displayHeader)) {
+                ToggleRow(symbol: "bell.badge.fill", color: .red, title: L10n.t(.showNotifInIslandTitle),
                           isOn: $settings.showNotifications)
                 RowDivider()
-                ToggleRow(symbol: "rectangle.badge.xmark", color: .orange, title: "macOS Afişini Kapat",
-                          subtitle: "Ada gösterince sağ üstteki afiş kapanır, ama macOS bildirimi Bildirim Merkezi'nden de siler",
+                ToggleRow(symbol: "rectangle.badge.xmark", color: .orange, title: L10n.t(.hideSystemBannersTitle),
+                          subtitle: L10n.t(.hideSystemBannersSubtitle),
                           isOn: $settings.hideSystemBanners)
                 RowDivider()
-                SliderRow(symbol: "clock.fill", color: .gray, title: "Gösterim Süresi",
-                          value: $settings.notificationDuration, range: 2...10) { String(format: "%.0f sn", $0) }
+                SliderRow(symbol: "clock.fill", color: .gray, title: L10n.t(.displayDurationTitle),
+                          value: $settings.notificationDuration, range: 2...10) { String(format: "%.0f s", $0) }
             }
-            SettingsSection(footer: "İpucu: Sağ üstteki sistem afişini istemiyorsan Sistem Ayarları › Bildirimler'den uygulamanın stilini \"Geçici\" yapabilirsin.") {
-                NavigationRow(symbol: "bell.and.waves.left.and.right.fill", color: .red, title: "Bildirimi Dene") {
+            SettingsSection(footer: L10n.t(.notificationsTipFooter)) {
+                NavigationRow(symbol: "bell.and.waves.left.and.right.fill", color: .red, title: L10n.t(.testNotification)) {
                     model.demo(.notification)
                 }
                 RowDivider()
-                NavigationRow(symbol: "trash.fill", color: .gray, title: "Geçmişi Temizle",
+                NavigationRow(symbol: "trash.fill", color: .gray, title: L10n.t(.clearHistory),
                               value: "\(watcher.history.count)") { watcher.clearHistory() }
             }
         }
@@ -558,8 +565,8 @@ struct SettingsPageView: View {
     // Sekmeler
     private var tabsPage: some View {
         VStack(alignment: .leading, spacing: 24) {
-            SettingsSection(header: "Genişlemiş Adada Göster",
-                            footer: "Kapattığın sekmeler genişlemiş adanın üstündeki sekme çubuğunda görünmez.") {
+            SettingsSection(header: L10n.t(.showInExpandedHeader),
+                            footer: L10n.t(.tabsFooter)) {
                 ForEach(Array(ExpandedTab.allCases.enumerated()), id: \.element) { i, tab in
                     if i > 0 { RowDivider() }
                     ToggleRow(symbol: tab.symbol, color: tabColor(tab), title: tab.title, isOn: Binding(
@@ -570,11 +577,11 @@ struct SettingsPageView: View {
                         }))
                 }
             }
-            SettingsSection(header: "Pano", footer: "Parola yöneticilerinden kopyalanan gizli öğeler kaydedilmez. Geçmiş yalnızca bellekte tutulur.") {
-                ToggleRow(symbol: "doc.on.clipboard.fill", color: .gray, title: "Pano Geçmişini Kaydet",
+            SettingsSection(header: L10n.t(.clipboardHeader), footer: L10n.t(.clipboardFooter)) {
+                ToggleRow(symbol: "doc.on.clipboard.fill", color: .gray, title: L10n.t(.saveClipboardTitle),
                           isOn: $settings.clipboardHistory)
                 RowDivider()
-                NavigationRow(symbol: "trash.fill", color: .gray, title: "Pano Geçmişini Temizle",
+                NavigationRow(symbol: "trash.fill", color: .gray, title: L10n.t(.clearClipboardTitle),
                               value: "\(model.clipboard.history.count)") { model.clipboard.clear() }
             }
         }
@@ -597,41 +604,41 @@ struct SettingsPageView: View {
     private var lockScreenPage: some View {
         VStack(alignment: .leading, spacing: 24) {
             LockPreviewCard(settings: settings)
-            SettingsSection(header: "Kilit Ekranında",
-                            footer: "Mac kilitliyken çalan şarkı Liquid Glass bir kartta görünür. Karttaki 💬 düğmesine ya da kapağa dokununca kart büyür ve canlı sözler akar.") {
-                ToggleRow(symbol: "lock.rectangle.stack.fill", color: .indigo, title: "Şu An Çalan Widget'ı",
+            SettingsSection(header: L10n.t(.onLockScreenHeader),
+                            footer: L10n.t(.onLockScreenFooter)) {
+                ToggleRow(symbol: "lock.rectangle.stack.fill", color: .indigo, title: L10n.t(.nowPlayingWidgetTitle),
                           isOn: $settings.lockScreenWidget)
                 RowDivider()
-                ToggleRow(symbol: "capsule.fill", color: .black, title: "Dynamic Island",
-                          subtitle: "Ada kilit ekranında da görünür", isOn: $settings.lockShowIsland)
+                ToggleRow(symbol: "capsule.fill", color: .black, title: L10n.t(.islandOnLockTitle),
+                          subtitle: L10n.t(.islandOnLockSubtitle), isOn: $settings.lockShowIsland)
                 RowDivider()
-                ToggleRow(symbol: "quote.bubble.fill", color: .pink, title: "Büyütünce Sözleri Göster",
+                ToggleRow(symbol: "quote.bubble.fill", color: .pink, title: L10n.t(.showLyricsWhenExpandedTitle),
                           isOn: $settings.lockShowLyrics)
                 RowDivider()
-                ToggleRow(symbol: "moon.stars.fill", color: .indigo, title: "Sözlerde Uyku Modu",
-                          subtitle: "20 sn dokunulmazsa ekran kararır, yalnızca söylenen satır parlar",
+                ToggleRow(symbol: "moon.stars.fill", color: .indigo, title: L10n.t(.lyricsSleepTitle),
+                          subtitle: L10n.t(.lyricsSleepSubtitle),
                           isOn: $settings.lockLyricsSleep)
                 RowDivider()
-                ToggleRow(symbol: "cloud.sun.fill", color: .teal, title: "Hava, Takvim ve Pil",
+                ToggleRow(symbol: "cloud.sun.fill", color: .teal, title: L10n.t(.weatherCalendarBatteryTitle),
                           isOn: $settings.lockShowInfo)
             }
-            SettingsSection(header: "Boyut ve Konum") {
-                SliderRow(symbol: "plus.magnifyingglass", color: .indigo, title: "Boyut",
+            SettingsSection(header: L10n.t(.sizeAndPositionHeader)) {
+                SliderRow(symbol: "plus.magnifyingglass", color: .indigo, title: L10n.t(.sizeTitle),
                           value: $settings.lockWidgetScale, range: 0.75...1.4) { "\(Int(($0 * 100).rounded()))%" }
                 RowDivider()
-                SliderRow(symbol: "arrow.left.and.right", color: .blue, title: "Genişlik",
+                SliderRow(symbol: "arrow.left.and.right", color: .blue, title: L10n.t(.widthTitle),
                           value: $settings.lockWidgetWidth, range: 360...560) { "\(Int($0)) pt" }
                 RowDivider()
-                SliderRow(symbol: "app.fill", color: .pink, title: "Köşe Yuvarlaklığı",
+                SliderRow(symbol: "app.fill", color: .pink, title: L10n.t(.cornerRadiusTitle),
                           value: $settings.lockWidgetCorner, range: 16...52) { "\(Int($0))" }
                 RowDivider()
-                SliderRow(symbol: "arrow.up.and.down", color: .teal, title: "Dikey Konum",
+                SliderRow(symbol: "arrow.up.and.down", color: .teal, title: L10n.t(.verticalPositionTitle),
                           value: $settings.lockWidgetVertical, range: 0.3...0.85) { v in
-                    v < 0.45 ? "Üst" : (v < 0.62 ? "Orta" : "Alt")
+                    v < 0.45 ? L10n.t(.posTop) : (v < 0.62 ? L10n.t(.posCenter) : L10n.t(.posBottom))
                 }
             }
-            SettingsSection(header: "Cam") {
-                SettingsRow(symbol: "drop.fill", color: .cyan, title: "Cam Stili") {
+            SettingsSection(header: L10n.t(.glassHeader)) {
+                SettingsRow(symbol: "drop.fill", color: .cyan, title: L10n.t(.glassStyleTitle)) {
                     HStack(spacing: 4) {
                         ForEach(LockGlassStyle.allCases) { st in
                             let selected = settings.lockGlassStyle == st
@@ -649,22 +656,22 @@ struct SettingsPageView: View {
                     .background(Capsule().fill(Color.primary.opacity(0.07)))
                 }
                 RowDivider()
-                SliderRow(symbol: "paintpalette.fill", color: .orange, title: "Renk Yoğunluğu",
+                SliderRow(symbol: "paintpalette.fill", color: .orange, title: L10n.t(.tintIntensityTitle),
                           value: $settings.lockGlassTint, range: 0...0.8) { "\(Int(($0 * 125).rounded()))%" }
                 RowDivider()
-                ToggleRow(symbol: "light.max", color: .yellow, title: "Kapak Işıltısı",
-                          subtitle: "Camın arkasında albüm renginde ışık", isOn: $settings.lockGlow)
+                ToggleRow(symbol: "light.max", color: .yellow, title: L10n.t(.coverGlowTitle),
+                          subtitle: L10n.t(.coverGlowSubtitle), isOn: $settings.lockGlow)
             }
-            SettingsSection(header: "Kilit Açma") {
-                ToggleRow(symbol: "lock.open.fill", color: .gray, title: "Kilit Açma Animasyonu",
-                          subtitle: "Mac açılınca adada kilit açılır", isOn: $settings.showUnlockAnimation)
+            SettingsSection(header: L10n.t(.unlockHeader)) {
+                ToggleRow(symbol: "lock.open.fill", color: .gray, title: L10n.t(.unlockAnimTitle),
+                          subtitle: L10n.t(.unlockAnimSubtitle), isOn: $settings.showUnlockAnimation)
             }
-            SettingsSection(footer: "Önizleme widget'ı 8 saniyeliğine masaüstünde gösterir; büyütmeyi orada deneyebilirsin.") {
-                NavigationRow(symbol: "eye.fill", color: .indigo, title: "Widget'ı Önizle") { model.previewLockScreen?() }
+            SettingsSection(footer: L10n.t(.lockPreviewFooter)) {
+                NavigationRow(symbol: "eye.fill", color: .indigo, title: L10n.t(.previewWidgetTitle)) { model.previewLockScreen?() }
                 RowDivider()
-                NavigationRow(symbol: "lock.open.fill", color: .gray, title: "Kilit açmayı dene") { model.demo(.unlock) }
+                NavigationRow(symbol: "lock.open.fill", color: .gray, title: L10n.t(.testUnlockTitle)) { model.demo(.unlock) }
                 RowDivider()
-                NavigationRow(symbol: "arrow.counterclockwise", color: .gray, title: "Varsayılana Dön") {
+                NavigationRow(symbol: "arrow.counterclockwise", color: .gray, title: L10n.t(.resetToDefaults)) {
                     withAnimation(.island) { settings.resetLockWidget() }
                 }
             }
@@ -674,21 +681,21 @@ struct SettingsPageView: View {
     // Sözler
     private var lyricsPage: some View {
         VStack(alignment: .leading, spacing: 24) {
-            SettingsSection(header: "Sözler",
-                            footer: "Sözler LRCLIB'den (lrclib.net, ücretsiz ve açık söz veritabanı) getirilir. Bunun için yalnızca şarkı adı, sanatçı, albüm ve süre gönderilir.") {
-                ToggleRow(symbol: "quote.bubble.fill", color: .pink, title: "Şarkı Sözlerini Getir", isOn: $settings.showLyrics)
+            SettingsSection(header: L10n.t(.lyricsHeader),
+                            footer: L10n.t(.lyricsFooter)) {
+                ToggleRow(symbol: "quote.bubble.fill", color: .pink, title: L10n.t(.fetchLyricsTitle), isOn: $settings.showLyrics)
                 RowDivider()
-                SliderRow(symbol: "metronome.fill", color: .orange, title: "Söz Zamanlaması",
+                SliderRow(symbol: "metronome.fill", color: .orange, title: L10n.t(.lyricsTimingTitle),
                           value: $settings.lyricsOffset, range: -1.0...1.5) { v in
-                    v >= 0 ? String(format: "%.2f sn erken", v) : String(format: "%.2f sn geç", -v)
+                    v >= 0 ? L10n.f(.secondsEarly, v) : L10n.f(.secondsLate, -v)
                 }
                 RowDivider()
                 ResetSyncRow(settings: settings, media: model.media)
                 RowDivider()
-                ToggleRow(symbol: "arrow.up.left.and.arrow.down.right", color: .indigo, title: "Tam Ekran Aç",
-                          subtitle: "Esc ile kapanır · Boşluk: oynat/durdur", isOn: $settings.lyricsFullscreen)
+                ToggleRow(symbol: "arrow.up.left.and.arrow.down.right", color: .indigo, title: L10n.t(.openFullscreenTitle),
+                          subtitle: L10n.t(.openFullscreenSubtitle), isOn: $settings.lyricsFullscreen)
                 RowDivider()
-                NavigationRow(symbol: "rectangle.inset.filled", color: .purple, title: "Sözleri Büyük Göster") {
+                NavigationRow(symbol: "rectangle.inset.filled", color: .purple, title: L10n.t(.showLargeLyricsTitle)) {
                     model.openLyrics?()
                 }
             }
@@ -698,37 +705,37 @@ struct SettingsPageView: View {
     // Takvim ve hava
     private var calendarPage: some View {
         VStack(alignment: .leading, spacing: 24) {
-            SettingsSection(header: "Takvim") {
+            SettingsSection(header: L10n.t(.calendarHeader)) {
                 SettingsRow(symbol: model.calendar.authorized ? "checkmark.shield.fill" : "calendar",
                             color: model.calendar.authorized ? .iosGreen : .red,
-                            title: "Takvim Erişimi",
-                            subtitle: model.calendar.authorized ? "İzin verildi" : "İzin gerekli") {
+                            title: L10n.t(.calendarAccessTitle),
+                            subtitle: model.calendar.authorized ? L10n.t(.permissionGranted) : L10n.t(.permissionNeeded)) {
                     if !model.calendar.authorized {
-                        Button("İzin Ver") { model.calendar.requestAccess() }
+                        Button(L10n.t(.grantPermission)) { model.calendar.requestAccess() }
                             .buttonStyle(.borderedProminent).controlSize(.small)
                     }
                 }
                 RowDivider()
-                ToggleRow(symbol: "calendar.badge.clock", color: .red, title: "Sıradaki Etkinlik",
-                          subtitle: "Kilit ekranında göster", isOn: $settings.showCalendar)
+                ToggleRow(symbol: "calendar.badge.clock", color: .red, title: L10n.t(.nextEventTitle),
+                          subtitle: L10n.t(.nextEventSubtitle), isOn: $settings.showCalendar)
                 RowDivider()
-                ToggleRow(symbol: "bell.and.waves.left.and.right.fill", color: .orange, title: "5 Dakika Önce Hatırlat",
+                ToggleRow(symbol: "bell.and.waves.left.and.right.fill", color: .orange, title: L10n.t(.remind5MinTitle),
                           isOn: $settings.showEventReminders)
             }
-            SettingsSection(header: "Hava Durumu",
-                            footer: "Hava durumu Open-Meteo'dan alınır; yalnızca yaklaşık konum (2 ondalık basamak) gönderilir.") {
+            SettingsSection(header: L10n.t(.weatherHeader),
+                            footer: L10n.t(.weatherFooter)) {
                 SettingsRow(symbol: model.weather.isAuthorized ? "checkmark.shield.fill" : "location.fill",
                             color: model.weather.isAuthorized ? .iosGreen : .iosBlue,
-                            title: "Konum Erişimi",
-                            subtitle: model.weather.isAuthorized ? "İzin verildi" : "İzin gerekli") {
+                            title: L10n.t(.locationAccessTitle),
+                            subtitle: model.weather.isAuthorized ? L10n.t(.permissionGranted) : L10n.t(.permissionNeeded)) {
                     if !model.weather.isAuthorized {
-                        Button("İzin Ver") { model.weather.requestAccess() }
+                        Button(L10n.t(.grantPermission)) { model.weather.requestAccess() }
                             .buttonStyle(.borderedProminent).controlSize(.small)
                     }
                 }
                 RowDivider()
-                ToggleRow(symbol: "cloud.sun.fill", color: .teal, title: "Hava Durumunu Göster",
-                          subtitle: "Genişlemiş adada ve kilit ekranında", isOn: $settings.showWeather)
+                ToggleRow(symbol: "cloud.sun.fill", color: .teal, title: L10n.t(.showWeatherTitle),
+                          subtitle: L10n.t(.showWeatherSubtitle), isOn: $settings.showWeather)
             }
         }
     }
@@ -736,8 +743,8 @@ struct SettingsPageView: View {
     // Müzik
     private var music: some View {
         VStack(alignment: .leading, spacing: 24) {
-            SettingsSection(header: "Oynatıcı") {
-                SettingsRow(symbol: "play.circle.fill", color: .red, title: "Kaynak") {
+            SettingsSection(header: L10n.t(.playerHeader)) {
+                SettingsRow(symbol: "play.circle.fill", color: .red, title: L10n.t(.sourceTitle)) {
                     Picker("", selection: $settings.mediaSource) {
                         ForEach(MediaSourcePreference.allCases) { Text($0.title).tag($0) }
                     }
@@ -746,11 +753,11 @@ struct SettingsPageView: View {
                     .fixedSize()
                 }
                 RowDivider()
-                ToggleRow(symbol: "paintpalette.fill", color: .teal, title: "Albüm Renklerini Kullan",
-                          subtitle: "Ekolayzer kapak rengini alır", isOn: $settings.useAlbumColors)
+                ToggleRow(symbol: "paintpalette.fill", color: .teal, title: L10n.t(.useAlbumColorsTitle),
+                          subtitle: L10n.t(.useAlbumColorsSubtitle), isOn: $settings.useAlbumColors)
             }
-            SettingsSection(footer: "Spotify ve Müzik'i kontrol etmek için macOS bir kez izin ister.") {
-                NavigationRow(symbol: "lock.shield.fill", color: .iosBlue, title: "Otomasyon İzinleri") {
+            SettingsSection(footer: L10n.t(.musicAutomationFooter)) {
+                NavigationRow(symbol: "lock.shield.fill", color: .iosBlue, title: L10n.t(.automationPermissionsTitle)) {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") {
                         NSWorkspace.shared.open(url)
                     }
@@ -762,18 +769,29 @@ struct SettingsPageView: View {
     // Genel
     private var general: some View {
         VStack(alignment: .leading, spacing: 24) {
-            SettingsSection(header: "Etkileşim") {
-                ToggleRow(symbol: "cursorarrow.motionlines", color: .indigo, title: "Üzerine Gelince Genişlet",
-                          subtitle: "Kapalıyken tıklayarak açılır", isOn: $settings.hoverToExpand)
+            SettingsSection(header: L10n.t(.languageHeader), footer: L10n.t(.languageFooter)) {
+                SettingsRow(symbol: "globe", color: .iosBlue, title: L10n.t(.languageTitle),
+                            subtitle: L10n.t(.languageSubtitle)) {
+                    Picker("", selection: $settings.language) {
+                        ForEach(AppLanguage.allCases) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .fixedSize()
+                }
             }
-            SettingsSection(header: "Görünürlük") {
-                ToggleRow(symbol: "arrow.up.left.and.arrow.down.right", color: .iosBlue, title: "Tam Ekranda Gizle",
-                          subtitle: "Video, oyun ve tam ekran uygulamalarda", isOn: $settings.hideInFullscreen)
+            SettingsSection(header: L10n.t(.interactionHeader)) {
+                ToggleRow(symbol: "cursorarrow.motionlines", color: .indigo, title: L10n.t(.hoverToExpandTitle),
+                          subtitle: L10n.t(.hoverToExpandSubtitle), isOn: $settings.hoverToExpand)
+            }
+            SettingsSection(header: L10n.t(.visibilityHeader)) {
+                ToggleRow(symbol: "arrow.up.left.and.arrow.down.right", color: .iosBlue, title: L10n.t(.hideInFullscreenTitle),
+                          subtitle: L10n.t(.hideInFullscreenSubtitle), isOn: $settings.hideInFullscreen)
                 RowDivider()
-                ToggleRow(symbol: "eye.slash.fill", color: .gray, title: "Boştayken Gizle",
-                          subtitle: "Yalnızca çentiksiz ekranlarda", isOn: $settings.hideWhenIdle)
+                ToggleRow(symbol: "eye.slash.fill", color: .gray, title: L10n.t(.hideWhenIdleTitle),
+                          subtitle: L10n.t(.hideWhenIdleSubtitle), isOn: $settings.hideWhenIdle)
                 RowDivider()
-                SettingsRow(symbol: "display", color: .teal, title: "Ekran") {
+                SettingsRow(symbol: "display", color: .teal, title: L10n.t(.displayTitle)) {
                     Picker("", selection: $settings.display) {
                         ForEach(DisplayChoice.allCases) { Text($0.title).tag($0) }
                     }
@@ -783,25 +801,25 @@ struct SettingsPageView: View {
                 }
             }
             SettingsSection {
-                ToggleRow(symbol: "power", color: .gray, title: "Girişte Başlat", isOn: $settings.launchAtLogin)
+                ToggleRow(symbol: "power", color: .gray, title: L10n.t(.launchAtLoginTitle), isOn: $settings.launchAtLogin)
                 RowDivider()
-                NavigationRow(symbol: "sparkles", color: .iosBlue, title: "Kurulum Sihirbazını Aç") {
+                NavigationRow(symbol: "sparkles", color: .iosBlue, title: L10n.t(.openOnboardingTitle)) {
                     model.openOnboarding?()
                 }
             }
-            SettingsSection(header: "Sürüm ve Güncellemeler",
-                            footer: "Güncellemeler GitHub üzerinden otomatik indirilir ve imza korunarak kurulur.") {
-                SettingsRow(symbol: "info.circle.fill", color: .gray, title: "Mevcut Sürüm") {
-                    Text("v\(updater.currentVersion) (Derleme \(updater.currentBuild))")
+            SettingsSection(header: L10n.t(.updatesHeader),
+                            footer: L10n.t(.updatesFooter)) {
+                SettingsRow(symbol: "info.circle.fill", color: .gray, title: L10n.t(.currentVersionTitle)) {
+                    Text(L10n.f(.versionBuildFormat, updater.currentVersion, updater.currentBuild))
                         .font(.system(size: 13))
                         .foregroundStyle(.secondary)
                 }
                 RowDivider()
-                ToggleRow(symbol: "arrow.triangle.2.circlepath", color: .iosBlue, title: "Güncellemeleri Otomatik Denetle",
+                ToggleRow(symbol: "arrow.triangle.2.circlepath", color: .iosBlue, title: L10n.t(.autoCheckUpdatesTitle),
                           isOn: $settings.autoCheckUpdates)
                 RowDivider()
-                ToggleRow(symbol: "arrow.down.circle.fill", color: .iosGreen, title: "Otomatik İndir ve Kur",
-                          subtitle: "Yeni sürüm bulunduğunda arka planda günceller",
+                ToggleRow(symbol: "arrow.down.circle.fill", color: .iosGreen, title: L10n.t(.autoInstallUpdatesTitle),
+                          subtitle: L10n.t(.autoInstallUpdatesSubtitle),
                           isOn: $settings.autoInstallUpdates)
                 RowDivider()
                 updateActionRow
@@ -813,18 +831,18 @@ struct SettingsPageView: View {
     private var updateActionRow: some View {
         switch updater.status {
         case .checking:
-            SettingsRow(symbol: "magnifyingglass", color: .iosBlue, title: "GitHub kontrol ediliyor…") {
+            SettingsRow(symbol: "magnifyingglass", color: .iosBlue, title: L10n.t(.checkingGitHub)) {
                 ProgressView().controlSize(.small)
             }
         case .downloading(let progress):
             SettingsRow(symbol: "arrow.down.circle", color: .iosBlue,
-                        title: "İndiriliyor… %\(Int((progress * 100).rounded()))") {
+                        title: L10n.f(.downloadingPercent, Int((progress * 100).rounded()))) {
                 ProgressView(value: progress)
                     .frame(width: 90)
             }
         case .installing:
             SettingsRow(symbol: "gear.badge.checkmark", color: .iosGreen,
-                        title: "Kuruluyor ve yeniden başlatılıyor…") {
+                        title: L10n.t(.installingRestarting)) {
                 ProgressView().controlSize(.small)
             }
         case .available(let info):
@@ -832,9 +850,9 @@ struct SettingsPageView: View {
                 Task { await updater.installUpdate(info) }
             } label: {
                 SettingsRow(symbol: "arrow.down.app.fill", color: .iosGreen,
-                            title: "Yeni Sürüm Hazır: v\(info.version)",
-                            subtitle: "Kurmak için tıkla") {
-                    Text("Güncelle")
+                            title: L10n.f(.newVersionReady, info.version),
+                            subtitle: L10n.t(.clickToInstall)) {
+                    Text(L10n.t(.update))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color.iosBlue)
                 }
@@ -844,9 +862,9 @@ struct SettingsPageView: View {
             Button {
                 Task { await updater.checkForUpdates(userInitiated: true) }
             } label: {
-                SettingsRow(symbol: "checkmark.seal.fill", color: .iosGreen, title: "RuneIsland Güncel",
-                            subtitle: "Yeniden denetlemek için tıkla") {
-                    Text("Denetle")
+                SettingsRow(symbol: "checkmark.seal.fill", color: .iosGreen, title: L10n.t(.upToDateTitle),
+                            subtitle: L10n.t(.clickToRecheck)) {
+                    Text(L10n.t(.check))
                         .font(.system(size: 13))
                         .foregroundStyle(Color.iosBlue)
                 }
@@ -856,9 +874,9 @@ struct SettingsPageView: View {
             Button {
                 Task { await updater.checkForUpdates(userInitiated: true) }
             } label: {
-                SettingsRow(symbol: "exclamationmark.triangle.fill", color: .orange, title: "Güncelleme Hatası",
+                SettingsRow(symbol: "exclamationmark.triangle.fill", color: .orange, title: L10n.t(.updateErrorTitle),
                             subtitle: message) {
-                    Text("Tekrar Dene")
+                    Text(L10n.t(.retry))
                         .font(.system(size: 13))
                         .foregroundStyle(Color.iosBlue)
                 }
@@ -868,8 +886,8 @@ struct SettingsPageView: View {
             Button {
                 Task { await updater.checkForUpdates(userInitiated: true) }
             } label: {
-                SettingsRow(symbol: "arrow.clockwise.circle.fill", color: .iosBlue, title: "Güncellemeleri Denetle") {
-                    Text("Denetle")
+                SettingsRow(symbol: "arrow.clockwise.circle.fill", color: .iosBlue, title: L10n.t(.checkUpdatesTitle)) {
+                    Text(L10n.t(.check))
                         .font(.system(size: 13))
                         .foregroundStyle(Color.iosBlue)
                 }
@@ -1251,12 +1269,12 @@ struct MiniIsland: View {
                     .shadow(color: accent.opacity(0.4), radius: 10, y: 4)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack {
-                        Text("Gece Yarısı").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                        Text(L10n.t(.previewSongTitle)).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
                         Spacer()
                         EqualizerView(color: accent, isPlaying: true, bars: 5, barWidth: 3, reactive: false).frame(width: 24, height: 12)
                     }
                     HStack(spacing: 6) {
-                        Text("Deniz").foregroundStyle(.white.opacity(0.55))
+                        Text(L10n.t(.previewArtistName)).foregroundStyle(.white.opacity(0.55))
                         Text("Spotify").font(.system(size: 10, weight: .bold)).foregroundStyle(.green)
                             .padding(.horizontal, 6).padding(.vertical, 2)
                             .background(Capsule().fill(.green.opacity(0.18)))
@@ -1337,7 +1355,7 @@ struct LockPreviewCard: View {
                     } else {
                         Color.clear.frame(height: 20)
                     }
-                    Text("Cuma 14 Kasım").font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+                    Text(L10n.t(.previewDate)).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
                         .padding(.top, 6)
                     Text("09:41").font(.system(size: 46, weight: .bold, design: .rounded)).foregroundStyle(.white.opacity(0.92))
                 }
@@ -1401,8 +1419,8 @@ private struct ResetSyncRow: View {
     @State private var done = false
 
     var body: some View {
-        SettingsRow(symbol: "arrow.counterclockwise", color: .gray, title: "Tüm Şarkıların Senkronunu Sıfırla",
-                    subtitle: "Şarkıya özel ayarlar silinir, zamanlama 0,25 sn'ye döner") {
+        SettingsRow(symbol: "arrow.counterclockwise", color: .gray, title: L10n.t(.resetSyncTitle),
+                    subtitle: L10n.t(.resetSyncSubtitle)) {
             Button {
                 media.resetAllTrackOffsets()
                 settings.lyricsOffset = 0.25
@@ -1411,7 +1429,7 @@ private struct ResetSyncRow: View {
                     withAnimation(.easeOut(duration: 0.3)) { done = false }
                 }
             } label: {
-                Label(done ? "Sıfırlandı" : "Sıfırla", systemImage: done ? "checkmark" : "arrow.counterclockwise")
+                Label(done ? L10n.t(.resetDone) : L10n.t(.reset), systemImage: done ? "checkmark" : "arrow.counterclockwise")
                     .contentTransition(.symbolEffect(.replace))
                     .frame(minWidth: 84)
             }

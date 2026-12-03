@@ -15,15 +15,15 @@ struct UpcomingEvent: Equatable {
 
     var timeText: String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "tr_TR")
+        f.locale = L10n.locale
         f.dateFormat = Calendar.current.isDateInToday(start) ? "HH:mm" : "EEE HH:mm"
         return f.string(from: start)
     }
 
     var relativeText: String {
         let mins = Int(start.timeIntervalSinceNow / 60)
-        if mins <= 0 { return "Şimdi" }
-        if mins < 60 { return "\(mins) dk sonra" }
+        if mins <= 0 { return L10n.t(.now) }
+        if mins < 60 { return L10n.f(.minutesLater, mins) }
         return timeText
     }
 }
@@ -144,15 +144,15 @@ struct WeatherNow: Equatable {
 
     var description: String {
         switch code {
-        case 0: return "Açık"
-        case 1, 2: return "Parçalı bulutlu"
-        case 3: return "Bulutlu"
-        case 45, 48: return "Sisli"
-        case 51...57: return "Çiseleme"
-        case 61...67, 80...82: return "Yağmurlu"
-        case 71...77, 85, 86: return "Karlı"
-        case 95...99: return "Fırtına"
-        default: return "Bulutlu"
+        case 0: return L10n.t(.weatherClear)
+        case 1, 2: return L10n.t(.weatherPartlyCloudy)
+        case 3: return L10n.t(.weatherCloudy)
+        case 45, 48: return L10n.t(.weatherFog)
+        case 51...57: return L10n.t(.weatherDrizzle)
+        case 61...67, 80...82: return L10n.t(.weatherRain)
+        case 71...77, 85, 86: return L10n.t(.weatherSnow)
+        case 95...99: return L10n.t(.weatherStorm)
+        default: return L10n.t(.weatherCloudy)
         }
     }
 }
@@ -198,7 +198,7 @@ final class WeatherService: NSObject, ObservableObject, CLLocationManagerDelegat
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let loc = locations.last else { return }
         lastLocation = loc
-        CLGeocoder().reverseGeocodeLocation(loc, preferredLocale: Locale(identifier: "tr_TR")) { [weak self] marks, _ in
+        CLGeocoder().reverseGeocodeLocation(loc, preferredLocale: L10n.locale) { [weak self] marks, _ in
             if let name = marks?.first?.locality ?? marks?.first?.administrativeArea { self?.city = name }
             self?.fetch(loc)
         }

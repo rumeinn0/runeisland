@@ -328,7 +328,8 @@ struct CompactUpcomingView: View {
 
 // MARK: - Kilit simgesi (halkası kalkıp açılan)
 
-/// iPhone'daki Face ID kilit animasyonu gibi: `progress` 0 = kapalı, 1 = halka kalkmış ve açılmış.
+/// iPhone'daki kilit gibi: `progress` 0 = kapalı, 1 = açık. Açılırken halka yukarı kalkar ve sol bacağı gövdeden çıkar;
+/// sağ bacak gövdede kalır. (Eskiden halka döndürülüyordu: sol bacağın ucu gövdenin köşesinden taşıp yamuk görünüyordu.)
 struct LockGlyph: View {
     var progress: CGFloat
     var size: CGFloat = 15
@@ -336,31 +337,46 @@ struct LockGlyph: View {
 
     var body: some View {
         let bodyW = size * 0.78, bodyH = size * 0.56
-        let shackleW = size * 0.5, shackleH = size * 0.52
         ZStack(alignment: .bottom) {
-            Shackle()
-                .stroke(color, style: StrokeStyle(lineWidth: size * 0.13, lineCap: .round))
-                .frame(width: shackleW, height: shackleH)
-                // Halka yukarı kalkar, sonra sol bacağı dışarı çıkacak şekilde döner.
-                .rotationEffect(.degrees(-28 * Double(max(0, progress - 0.35) / 0.65)), anchor: .bottomTrailing)
-                .offset(y: -bodyH * 0.5 - size * 0.16 * progress)
-            RoundedRectangle(cornerRadius: size * 0.13, style: .continuous)
+            Shackle(progress: progress, size: size, bodyH: bodyH)
+                .stroke(color, style: StrokeStyle(lineWidth: size * 0.13, lineCap: .round, lineJoin: .round))
+            RoundedRectangle(cornerRadius: size * 0.15, style: .continuous)
                 .fill(color)
                 .frame(width: bodyW, height: bodyH)
         }
         .frame(width: size, height: size * 1.1, alignment: .bottom)
     }
 
+    /// Halka, simgenin tüm çerçevesinde çizilir; `progress` yola göre değiştiği için yay ile birlikte akıcı canlanır.
     private struct Shackle: Shape {
+        var progress: CGFloat
+        let size: CGFloat
+        let bodyH: CGFloat
+
+        var animatableData: CGFloat {
+            get { progress }
+            set { progress = newValue }
+        }
+
         func path(in r: CGRect) -> Path {
-            var p = Path()
-            let rad = r.width / 2
-            p.move(to: CGPoint(x: r.minX, y: r.maxY))
-            p.addLine(to: CGPoint(x: r.minX, y: r.minY + rad))
-            p.addArc(center: CGPoint(x: r.midX, y: r.minY + rad), radius: rad,
-                     startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
-            p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
-            return p
+            let s = size
+            let p = progress
+            let half = s * 0.25                         // yay yarıçapı (bacaklar arası 0,5 s)
+            let bodyTop = r.maxY - bodyH
+            let cx = r.midX
+            // Halka açılırken yukarı kalkar.
+            let arcCY = bodyTop - s * 0.10 - s * 0.15 * p
+            let rightX = cx + half, leftX = cx - half
+            // Sağ bacak gövdenin içinde sabit; sol bacak yukarı çekilir ve gövdenin üstünde serbest kalır.
+            let legBottom = bodyTop + s * 0.2
+            let leftTip = min(legBottom, max(arcCY, legBottom - (legBottom - (arcCY + s * 0.05)) * p))
+            var path = Path()
+            path.move(to: CGPoint(x: rightX, y: legBottom))
+            path.addLine(to: CGPoint(x: rightX, y: arcCY))
+            path.addArc(center: CGPoint(x: cx, y: arcCY), radius: half,
+                        startAngle: .degrees(0), endAngle: .degrees(180), clockwise: true)
+            path.addLine(to: CGPoint(x: leftX, y: leftTip))
+            return path
         }
     }
 }

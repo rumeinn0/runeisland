@@ -11,6 +11,15 @@ struct IslandRootView: View {
         let shape = model.shape(for: p)
         let hidden = model.isHiddenWhenIdle || model.isHiddenForFullscreen
         let large = p == .expanded || p.isBanner
+        // Çentikli ekranda ada fiziksel çentiğe yapışır: küçük hâllerinde gölge / çerçeve olmaz (kenarlar çentikle bütünleşir),
+        // büyük hâllerde çerçeve üst kenarda (ekran kenarına bitişik kısımda) silikleşir.
+        let hardwareNotch = settings.style == .notch && model.geometry.hasNotch
+        let edgeFX = !(hardwareNotch && !large)
+        let fade1 = min(0.5, 16 / max(size.height, 1)), fade2 = min(1, 48 / max(size.height, 1))
+        let borderStops: [Gradient.Stop] = hardwareNotch
+            ? [Gradient.Stop(color: .clear, location: 0), Gradient.Stop(color: .clear, location: fade1),
+               Gradient.Stop(color: .black, location: fade2)]
+            : [Gradient.Stop(color: .black, location: 0), Gradient.Stop(color: .black, location: 1)]
         // Bildirim, iPhone'daki gibi hafif yaylanarak aşağı açılır.
         let anim = p == .notification ? Animation.spring(response: 0.5, dampingFraction: 0.68, blendDuration: 0.1)
                                       : model.settings.islandAnimation(expanding: large)
@@ -26,13 +35,14 @@ struct IslandRootView: View {
             shape.stroke(
                 LinearGradient(colors: [.white.opacity(0.22), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom),
                 lineWidth: 1)
-                .opacity(settings.showBorder && p != .idle ? 1 : 0)
+                .mask(LinearGradient(stops: borderStops, startPoint: .top, endPoint: .bottom))
+                .opacity(settings.showBorder && p != .idle && edgeFX ? 1 : 0)
         )
         .contentShape(shape)
         .background(
             shape.fill(Color.black)
                 .shadow(color: .black.opacity(large ? 0.55 : 0.3), radius: large ? 26 : 8, y: large ? 14 : 3)
-                .opacity(settings.showShadow && p != .idle ? 1 : 0)
+                .opacity(settings.showShadow && p != .idle && edgeFX ? 1 : 0)
         )
         .scaleEffect(hidden ? 0.55 : (model.isHovering && !large && p != .idle && !model.isLocked ? 1.045 : 1), anchor: .top)
         .opacity(hidden ? 0 : 1)

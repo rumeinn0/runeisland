@@ -6,8 +6,8 @@ enum IslandStyle: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .island: return "Dynamic Island"
-        case .notch: return "Çentik"
+        case .island: return L10n.t(.styleIsland)
+        case .notch: return L10n.t(.styleNotch)
         }
     }
 }
@@ -17,9 +17,9 @@ enum MediaSourcePreference: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .automatic: return "Otomatik"
-        case .spotify: return "Spotify"
-        case .music: return "Apple Müzik"
+        case .automatic: return L10n.t(.mediaAuto)
+        case .spotify: return L10n.t(.mediaSpotify)
+        case .music: return L10n.t(.mediaMusic)
         }
     }
 }
@@ -29,9 +29,9 @@ enum DisplayChoice: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .automatic: return "Otomatik"
-        case .main: return "Ana Ekran"
-        case .builtin: return "Dahili Ekran"
+        case .automatic: return L10n.t(.displayAuto)
+        case .main: return L10n.t(.displayMain)
+        case .builtin: return L10n.t(.displayBuiltin)
         }
     }
 }
@@ -42,10 +42,10 @@ enum HUDEdge: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .left: return "Sol"
-        case .right: return "Sağ"
-        case .top: return "Üst"
-        case .bottom: return "Alt"
+        case .left: return L10n.t(.edgeLeft)
+        case .right: return L10n.t(.edgeRight)
+        case .top: return L10n.t(.edgeTop)
+        case .bottom: return L10n.t(.edgeBottom)
         }
     }
     var isVertical: Bool { self == .left || self == .right }
@@ -56,14 +56,14 @@ enum AccentTheme: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .album: return "Albüm Kapağı"
-        case .white: return "Beyaz"
-        case .blue: return "Mavi"
-        case .purple: return "Mor"
-        case .pink: return "Pembe"
-        case .orange: return "Turuncu"
-        case .green: return "Yeşil"
-        case .teal: return "Turkuaz"
+        case .album: return L10n.t(.themeAlbum)
+        case .white: return L10n.t(.themeWhite)
+        case .blue: return L10n.t(.themeBlue)
+        case .purple: return L10n.t(.themePurple)
+        case .pink: return L10n.t(.themePink)
+        case .orange: return L10n.t(.themeOrange)
+        case .green: return L10n.t(.themeGreen)
+        case .teal: return L10n.t(.themeTeal)
         }
     }
     /// .album için nil: albüm rengi kullanılır.
@@ -86,9 +86,9 @@ enum LockGlassStyle: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .clear: return "Şeffaf"
-        case .regular: return "Buzlu"
-        case .tinted: return "Renkli"
+        case .clear: return L10n.t(.glassClear)
+        case .regular: return L10n.t(.glassRegular)
+        case .tinted: return L10n.t(.glassTinted)
         }
     }
 }
@@ -98,9 +98,9 @@ enum LockWidgetPosition: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .top: return "Üst"
-        case .center: return "Orta"
-        case .bottom: return "Alt"
+        case .top: return L10n.t(.posTop)
+        case .center: return L10n.t(.posCenter)
+        case .bottom: return L10n.t(.posBottom)
         }
     }
 }
@@ -200,6 +200,14 @@ final class AppSettings: ObservableObject {
     // Müzik
     @Published var useAlbumColors: Bool { didSet { d.set(useAlbumColors, forKey: "useAlbumColors") } }
     @Published var mediaSource: MediaSourcePreference { didSet { d.set(mediaSource.rawValue, forKey: "mediaSource") } }
+
+    // Dil
+    @Published var language: AppLanguage {
+        didSet {
+            d.set(language.rawValue, forKey: "appLanguage")
+            L10n.shared.language = language
+        }
+    }
 
     // Güncellemeler
     @Published var autoCheckUpdates: Bool { didSet { d.set(autoCheckUpdates, forKey: "autoCheckUpdates") } }
@@ -308,6 +316,8 @@ final class AppSettings: ObservableObject {
         mediaSource = MediaSourcePreference(rawValue: d.string(forKey: "mediaSource") ?? "") ?? .automatic
         autoCheckUpdates = d.bool(forKey: "autoCheckUpdates")
         autoInstallUpdates = d.bool(forKey: "autoInstallUpdates")
+        language = AppLanguage(rawValue: d.string(forKey: "appLanguage") ?? "") ?? .system
+        L10n.shared.language = language
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 

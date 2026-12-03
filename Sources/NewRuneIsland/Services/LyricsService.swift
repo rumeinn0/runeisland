@@ -61,6 +61,18 @@ final class LyricsService: ObservableObject {
 
     var isSynced: Bool { state == .synced && !lines.isEmpty }
 
+    /// Görüntü testleri / README için örnek sözler (ağa gitmez, gerçek şarkı sözü kullanılmaz).
+    func injectDemo(lines: [LyricLine], key: String, title: String = "Midnight Drive", artist: String = "Aurora Lane") {
+        tasks.forEach { $0.cancel() }; tasks.removeAll()
+        retryWork?.cancel()
+        trackKey = key
+        identity = Self.identity(key, title, artist)
+        isCustom = false
+        self.lines = lines
+        plainText = lines.map(\.text).joined(separator: "\n")
+        state = .synced
+    }
+
     /// Şarkı değişir değişmez eski sözleri kaldır (yenisi gelene kadar yanlış söz görünmesin).
     func prepare(title: String, artist: String, key: String) {
         guard Self.identity(key, title, artist) != identity else { return }

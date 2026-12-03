@@ -225,7 +225,7 @@ struct SettingsSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             if let header {
-                Text(header.uppercased(with: Locale(identifier: "tr_TR")))
+                Text(header.uppercased(with: L10n.locale))
                     .font(.system(size: 11.5, weight: .regular))
                     .foregroundStyle(.secondary)
                     .padding(.leading, 14)

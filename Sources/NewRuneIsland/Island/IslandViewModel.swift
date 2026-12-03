@@ -31,14 +31,14 @@ enum ExpandedTab: String, CaseIterable, Identifiable {
     }
     var title: String {
         switch self {
-        case .media: return "Müzik"
-        case .lyrics: return "Sözler"
-        case .today: return "Bugün"
-        case .shortcuts: return "Kısayollar"
-        case .clock: return "Kronometre ve Zamanlayıcı"
-        case .shelf: return "Dosya Rafı"
-        case .clipboard: return "Pano Geçmişi"
-        case .notifications: return "Bildirimler"
+        case .media: return L10n.t(.tabMedia)
+        case .lyrics: return L10n.t(.tabLyrics)
+        case .today: return L10n.t(.tabToday)
+        case .shortcuts: return L10n.t(.tabShortcuts)
+        case .clock: return L10n.t(.tabClock)
+        case .shelf: return L10n.t(.tabShelf)
+        case .clipboard: return L10n.t(.tabClipboard)
+        case .notifications: return L10n.t(.tabNotifications)
         }
     }
 }
@@ -304,17 +304,25 @@ final class IslandViewModel: ObservableObject {
 
     private var wing: CGFloat { CGFloat(settings.wingScale) }
 
+    /// Çentikli ekranda kanat (çentiğin yanındaki görünür şerit) içeriğin sığacağı kadar geniş kalmalı.
+    /// Kanat ölçeği küçükse (ör. 0,7) içerik çentiğin altına girip kesiliyordu; düz ekranda sorun olmadığından yalnız çentikte uygulanır.
+    private func wingWidth(_ nominal: CGFloat, content: CGFloat) -> CGFloat {
+        guard geometry.hasNotch else { return nominal }
+        // 16: kenar boşluğu (kulak + iç boşluk), 6: çentikle içerik arası pay.
+        return max(nominal, 16 + content + 6)
+    }
+
     func size(for p: IslandPresentation) -> CGSize {
         let b = baseSize
         switch p {
         case .idle: return b
-        case .music: return CGSize(width: b.width + 2 * (b.height + 16) * wing, height: b.height)
+        case .music: return CGSize(width: b.width + 2 * wingWidth((b.height + 16) * wing, content: b.height - 10), height: b.height)
         // Kanatlar küçültülse bile yazıların sığacağı en küçük genişlik korunur (alt satıra kaymaz).
         case .stopwatch, .recording, .timer, .upcoming: return CGSize(width: b.width + 2 * max(84 * wing, 92), height: b.height)
-        case .unlock, .locked: return CGSize(width: b.width + 2 * 46 * wing, height: b.height)
+        case .unlock, .locked: return CGSize(width: b.width + 2 * wingWidth(46 * wing, content: 18), height: b.height)
         case .bluetooth: return CGSize(width: b.width + 2 * max(104 * wing, 110), height: b.height)
         case .dnd: return CGSize(width: b.width + 2 * max(70 * wing, 78), height: b.height)
-        case .hud: return CGSize(width: b.width + 2 * 90 * wing, height: b.height)
+        case .hud: return CGSize(width: b.width + 2 * wingWidth(90 * wing, content: 42 * min(1.3, wing) + 31), height: b.height)
         case .charging: return CGSize(width: b.width + 2 * max(86 * wing, 96), height: b.height)
         case .notification:
             // iPhone bildirim kartı ölçüleri: 40 pt simge, başlık + iki satır metin.

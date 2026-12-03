@@ -419,13 +419,13 @@ final class UpdateService: NSObject, ObservableObject {
 
         var errorDescription: String? {
             switch self {
-            case .invalidURL: return "Geçersiz güncelleme adresi."
-            case .invalidResponse: return "GitHub yanıtı okunamadı."
-            case .httpStatus(let code): return "GitHub hatası (HTTP \(code))."
-            case .missingAsset: return "Sürümde DMG dosyası bulunamadı."
-            case .checksumMismatch: return "İndirilen dosyanın SHA-256 doğrulaması başarısız."
-            case .appNotFoundInDMG: return "DMG içinde RuneIsland.app bulunamadı."
-            case .processFailed(let msg): return "Kurulum hatası: \(msg)"
+            case .invalidURL: return L10n.t(.errInvalidURL)
+            case .invalidResponse: return L10n.t(.errInvalidResponse)
+            case .httpStatus(let code): return L10n.f(.errHttpStatus, code)
+            case .missingAsset: return L10n.t(.errMissingAsset)
+            case .checksumMismatch: return L10n.t(.errChecksumMismatch)
+            case .appNotFoundInDMG: return L10n.t(.errAppNotFound)
+            case .processFailed(let msg): return L10n.f(.errProcessFailed, msg)
             }
         }
     }

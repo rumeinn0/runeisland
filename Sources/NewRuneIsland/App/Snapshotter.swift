@@ -68,14 +68,24 @@ enum Snapshotter {
         NSGraphicsContext.restoreGraphicsState()
         let art = NSImage(size: NSSize(width: 300, height: 300))
         art.addRepresentation(rep)
-        model.media.injectDemo(track: TrackInfo(id: "demo", title: "Şımarık", artist: "Tarkan", album: "Ölürüm Sana",
+        // Örnek parça: kurgusal ad ve özgün söz satırları (README görselleri gerçek bir şarkıya ya da söze dayanmaz).
+        model.media.injectDemo(track: TrackInfo(id: "demo", title: "Midnight Drive", artist: "Aurora Lane", album: "Neon Coast",
                                                 artworkURL: nil, duration: 230),
                                artwork: art, playing: false, position: 52)
-        model.lyrics.load(title: "Şımarık", artist: "Tarkan", album: "Ölürüm Sana", duration: 230, key: "demo")
-        let deadline = Date().addingTimeInterval(10)
-        while model.lyrics.state == .loading && Date() < deadline {
-            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        let demoText = ["City lights are fading slow", "Engines hum a quiet song", "We chase the sunrise down the road",
+                        "Where the night forgets its name", "Hold the wheel and hold on tight", "Every mile a brand new start",
+                        "Windows down, the world is ours", "Echoes in the morning air", "Paint the sky in violet haze",
+                        "Carry me beyond the noise", "Neon dreams along the coast", "Let the music take us home",
+                        "Stars are spilling on the glass", "Time is slipping through my hands", "Say a word and I will stay",
+                        "Dawn is breaking, here we are"]
+        let demoLines = demoText.enumerated().map { i, text -> LyricLine in
+            let start = 8 + Double(i) * 4.2, end = start + 3.8
+            let ws = text.split(separator: " ").map(String.init)
+            let step = (end - start) / Double(ws.count)
+            let words = ws.enumerated().map { j, w in LyricWord(text: w, start: start + Double(j) * step, end: start + Double(j + 1) * step) }
+            return LyricLine(id: i, time: start, end: end, text: text, words: words, exactWords: false)
         }
+        model.lyrics.injectDemo(lines: demoLines, key: "\(model.media.source?.rawValue ?? ""):demo")
         print("lyrics state:", model.lyrics.state, model.lyrics.lines.count)
         model.timer.setDuration(minutes: 25)
         model.timer.start()
@@ -106,6 +116,20 @@ enum Snapshotter {
             saveViaWindow(IslandRootView(model: model, settings: settings).background(Wallpaper.gradient),
                           size: CGSize(width: 760, height: 120), to: "\(outputDir)/v2-\(name).png")
         }
+        // Çentikli ekran + küçük kanat ölçeği: içerik (özellikle sağdaki yeşil tik) çentiğin altına girmemeli.
+        let savedWing = settings.wingScale, savedStyle = settings.style
+        settings.wingScale = 0.7
+        settings.style = .notch
+        model.geometry = ScreenGeometry(hasNotch: true, notchSize: CGSize(width: 185, height: 32))
+        for (name, p) in [("unlock", IslandPresentation.unlock), ("locked", .locked), ("hud", .hud(.volume)), ("music", .music)] {
+            model.forcedPresentation = p
+            saveViaWindow(IslandRootView(model: model, settings: settings).background(Wallpaper.gradient),
+                          size: CGSize(width: 760, height: 120), to: "\(outputDir)/notchwing-\(name).png", wait: 1.6)
+        }
+        settings.wingScale = savedWing
+        settings.style = savedStyle
+        model.geometry = .flat
+
         model.forcedPresentation = .expanded
         for tab in [ExpandedTab.today, .media, .shelf] {
             model.tab = tab
@@ -147,6 +171,19 @@ enum Snapshotter {
         saveViaWindow(IslandRootView(model: model, settings: settings).background(Wallpaper.gradient),
                       size: CGSize(width: 760, height: 240), to: "\(outputDir)/v5-media-narrow.png")
         settings.expandedWidth = savedWidth
+        // Çentik modu (README görselleri): fiziksel çentiğe yapışan ada, müzik çalarken küçük ve açık hâli.
+        let styleBeforeNotch = settings.style
+        settings.style = .notch
+        model.geometry = ScreenGeometry(hasNotch: true, notchSize: CGSize(width: 185, height: 32))
+        for (name, p) in [("music", IslandPresentation.music), ("expanded", .expanded)] {
+            model.forcedPresentation = p
+            model.tab = .media
+            saveViaWindow(IslandRootView(model: model, settings: settings).background(Wallpaper.gradient),
+                          size: CGSize(width: 760, height: 240), to: "\(outputDir)/v6-notch-\(name).png", wait: 1.6)
+        }
+        settings.style = styleBeforeNotch
+        model.geometry = .flat
+        model.forcedPresentation = nil
         model.media.injectDemo(track: model.media.track!, artwork: art, playing: false, position: 52)
         model.forcedPresentation = .notification
         for t in [0.12, 0.3, 0.45, 1.6] {
@@ -186,7 +223,7 @@ enum Snapshotter {
                         .background(Wallpaper.gradient), size: CGSize(width: 760, height: 240),
                       to: "\(outputDir)/v4-recording.png", wait: 1.0)
         if let l = model.lyrics.lines.dropFirst(5).first {
-            saveViaWindow(LyricShareCard(text: l.text, title: "Şımarık", artist: "Tarkan", artwork: art,
+            saveViaWindow(LyricShareCard(text: l.text, title: "Midnight Drive", artist: "Aurora Lane", artwork: art,
                                          color: model.media.artworkColor).scaleEffect(0.5).frame(width: 540, height: 540),
                           size: CGSize(width: 540, height: 540), to: "\(outputDir)/v3-sharecard.png", wait: 0.5)
         }
