@@ -487,9 +487,9 @@ struct LockScreenWidgetRoot: View {
                         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
                         .glassRim(cornerRadius: corner, opacity: 0.8)
                         .frame(width: cardW, height: cardH)
-                        .shadow(color: .black.opacity(0.25), radius: 24, y: 12)
+                        .shadow(color: .black.opacity(0.28), radius: 28, y: 14)
                         .position(center)
-                        .transition(.opacity)
+                        .transition(.opacity.animation(.easeInOut(duration: 0.32)))
                 }
 
                 // 3) İçerik
@@ -508,15 +508,13 @@ struct LockScreenWidgetRoot: View {
                         })
                         .scaleEffect(scale)
                         .position(center)
-                        .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.3).delay(0.15)),
-                                                removal: .opacity.animation(.easeIn(duration: 0.12))))
-                    }
-                    if settings.lockShowInfo {
-                        LockInfoChips(model: model, weather: model.weather, calendar: model.calendar,
-                                      battery: model.battery, settings: settings)
-                            .scaleEffect(scale)
-                            .position(x: center.x, y: media.hasTrack ? center.y + cardH / 2 + 34 * scale : center.y)
-                            .transition(.opacity)
+                        // Kapak ve oynatma düğmeleri sahneye uçar; geri kalanı (yazılar, sözler, karıştır)
+                        // anında kaybolmak yerine hafifçe bulanıklaşıp küçülerek söner, dönüşte aynı yoldan belirir.
+                        .transition(.asymmetric(
+                            insertion: .modifier(active: CardContentFade(progress: 0), identity: CardContentFade(progress: 1))
+                                .animation(.spring(response: 0.5, dampingFraction: 0.9).delay(0.18)),
+                            removal: .modifier(active: CardContentFade(progress: 0), identity: CardContentFade(progress: 1))
+                                .animation(.easeOut(duration: 0.26))))
                     }
                 }
             }
@@ -709,12 +707,12 @@ struct LockScreenWidget: View {
     /// Kapağa dokununca sözler tam ekran açılır (kapak sahneye uçar).
     private var header: some View {
         HStack(spacing: 12) {
-            ArtworkView(image: media.artwork, cornerRadius: 9, tint: media.source?.tint ?? .pink)
+            ArtworkView(image: media.artwork, cornerRadius: 10, tint: media.source?.tint ?? .pink)
                 .matched("lockArt", in: artNS)
                 .reportFrame { [flight] r in flight.artCard = r }
                 .opacity(flight.active ? 0 : 1)
-                .frame(width: 50, height: 50)
-                .shadow(color: .black.opacity(0.3), radius: 6, y: 3)
+                .frame(width: 54, height: 54)
+                .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
                 .contentShape(Rectangle())
                 .onTapGesture { toggle() }
             VStack(alignment: .leading, spacing: 2) {
@@ -736,7 +734,7 @@ struct LockScreenWidget: View {
                           seed: media.track.map { Self.seed($0.id) } ?? 0)
                 .frame(width: 26, height: 16)
         }
-        .frame(height: 50)
+        .frame(height: 54)
     }
 
     private var lyricsBlock: some View {
@@ -819,6 +817,7 @@ struct LockScreenWidget: View {
         }
         .buttonStyle(PressScaleStyle(scale: 0.86))
         .disabled(!enabled)
+        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: active)
         .help(help)
     }
 
@@ -876,6 +875,17 @@ struct LockScreenWidget: View {
     }
 }
 
+
+/// Kart içeriğinin yumuşak sönüşü: saydamlık + hafif bulanıklık + çok az küçülme.
+struct CardContentFade: ViewModifier {
+    var progress: CGFloat
+    func body(content: Content) -> some View {
+        content
+            .opacity(progress)
+            .blur(radius: (1 - progress) * 6)
+            .scaleEffect(0.96 + 0.04 * progress)
+    }
+}
 
 /// Köşe yarıçapı animasyonlu kırpma (geçişlerde yuvarlak ⇄ düz köşe).
 struct CornerClip: ViewModifier, Animatable {

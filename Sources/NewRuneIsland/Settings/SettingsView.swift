@@ -736,9 +736,6 @@ struct SettingsPageView: View {
                 ToggleRow(symbol: "moon.stars.fill", color: .indigo, title: L10n.t(.lyricsSleepTitle),
                           subtitle: L10n.t(.lyricsSleepSubtitle),
                           isOn: $settings.lockLyricsSleep)
-                RowDivider()
-                ToggleRow(symbol: "cloud.sun.fill", color: .teal, title: L10n.t(.weatherCalendarBatteryTitle),
-                          isOn: $settings.lockShowInfo)
             }
             SettingsSection(header: L10n.t(.sizeAndPositionHeader)) {
                 SliderRow(symbol: "plus.magnifyingglass", color: .indigo, title: L10n.t(.sizeTitle),

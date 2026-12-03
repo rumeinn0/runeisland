@@ -241,8 +241,8 @@ final class AppSettings: ObservableObject {
             "accentTheme": AccentTheme.album.rawValue, "hiddenTabs": [String](),
             "lockScreenWidget": true, "lockWidgetPosition": LockWidgetPosition.center.rawValue,
             "lockShowLyrics": true, "lockShowIsland": true, "lockLyricsSleep": true,
-            "lockWidgetScale": 1.0, "lockWidgetWidth": 440.0, "lockWidgetCorner": 36.0, "lockWidgetVertical": 0.6,
-            "lockGlassStyle": LockGlassStyle.tinted.rawValue, "lockGlassTint": 0.35, "lockGlow": true, "lockShowInfo": true, "showUnlockAnimation": true,
+            "lockWidgetScale": 1.0, "lockWidgetWidth": 370.0, "lockWidgetCorner": 30.0, "lockWidgetVertical": 0.66,
+            "lockGlassStyle": LockGlassStyle.tinted.rawValue, "lockGlassTint": 0.35, "lockGlow": true, "lockShowInfo": false, "showUnlockAnimation": true,
             "showTimerActivity": true, "showBluetoothActivity": true, "showFocusActivity": true, "showEventReminders": true,
             "showCalendar": true, "showWeather": true, "clipboardHistory": true, "showLyrics": true, "lyricsFullscreen": true, "lyricsOffset": 0.25, "mediaSource": MediaSourcePreference.automatic.rawValue,
             "autoCheckUpdates": true, "autoInstallUpdates": true
@@ -289,6 +289,14 @@ final class AppSettings: ObservableObject {
         useAlbumColors = d.bool(forKey: "useAlbumColors")
         accentTheme = AccentTheme(rawValue: d.string(forKey: "accentTheme") ?? "") ?? .album
         hiddenTabs = Set(d.stringArray(forKey: "hiddenTabs") ?? [])
+        // Bir kerelik: kilit ekranı kartı iPhone ölçülerine taşındı (daha dar, adın hemen üstünde, bilgi çipleri yok).
+        let ud = UserDefaults.standard
+        if !ud.bool(forKey: "lockLayoutV2") {
+            for key in ["lockWidgetScale", "lockWidgetWidth", "lockWidgetCorner", "lockWidgetVertical", "lockShowInfo"] {
+                ud.removeObject(forKey: key)
+            }
+            ud.set(true, forKey: "lockLayoutV2")
+        }
         lockScreenWidget = d.bool(forKey: "lockScreenWidget")
         lockWidgetPosition = LockWidgetPosition(rawValue: d.string(forKey: "lockWidgetPosition") ?? "") ?? .center
         lockShowLyrics = d.bool(forKey: "lockShowLyrics")
@@ -332,9 +340,9 @@ final class AppSettings: ObservableObject {
 
     func resetLockWidget() {
         lockWidgetScale = 1.0
-        lockWidgetWidth = 440
-        lockWidgetCorner = 36
-        lockWidgetVertical = 0.6
+        lockWidgetWidth = 370
+        lockWidgetCorner = 30
+        lockWidgetVertical = 0.66
         lockGlassStyle = .tinted
         lockGlassTint = 0.35
         lockGlow = true
